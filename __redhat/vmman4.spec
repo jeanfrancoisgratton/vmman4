@@ -61,6 +61,12 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Fri Nov 27 2026 Binary package builder <builder@famillegratton.net> 1.4.3-1
+- Merge remote-tracking branch 'refs/remotes/origin/develop' into develop
+- enhancement: coloured output in various ls subcommands
+- enhancement: coloured ls outputs wherever a verb supports 'ls'
+- chore: update changelog for 1.4.2-1
+
 * Fri Nov 27 2026 Binary package builder <builder@famillegratton.net> 1.4.2-1
 - fix: removed db support mention in vmman -h
 - chore: update changelog for 1.4.1-1
