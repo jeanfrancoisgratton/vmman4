@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.5.0 - 2026.12.03
+
+### Added
+
+- New `-t | --tree` flag to `snap dumpxml` that allows a full snapshot tree to be xml-dumped
+- New command: `importxml VM XMLFILE` to import an xml file as a snapshot tree
+
 ## 1.4.3 - 2026.11.27
 
 ### Changed
