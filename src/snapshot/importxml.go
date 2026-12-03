@@ -1,5 +1,7 @@
 // vmman4
 // Written by J.F. Gratton <jean-francois@famillegratton.net>
+// Original filename: src/snapshot/importxml.go
+// Original timestamp : 2026.12.03 18:38:11
 
 package snapshot
 
@@ -18,98 +20,125 @@ import (
 	"vmman4/shared"
 )
 
-// ApplySnapshotXML : defines a snapshot on vmname from filename.
-// If a snapshot with the same name already exists, it and its descendants
-// are deleted before the supplied definition is applied.
-func ApplySnapshotXML(vmname, filename string) *ce.CustomError {
+// snapshotDefinition is used to validate the snapshot identity and parent.
+
+// ApplySnapshotXML : redefines an existing snapshot from its XML definition.
+// The actual disk snapshot must already exist in the VM's disk image.
+//
+// If isCurrent is true, the imported snapshot is also designated as current.
+// Snapshots should be imported parent-first.
+func ApplySnapshotXML(vmname, filename string, isCurrent ...bool) *ce.CustomError {
+	// Read the XML definition
 	data, err := os.ReadFile(filename)
 	if err != nil {
-		return &ce.CustomError{Title: "Cannot read snapshot XML file " + filename, Message: err.Error()}
+		return &ce.CustomError{
+			Title:   "Cannot read snapshot XML file " + filename,
+			Message: err.Error(),
+		}
 	}
 
+	// Validate the XML structure
 	var definition snapshotDefinition
 	if err = xml.Unmarshal(data, &definition); err != nil {
-		return &ce.CustomError{Title: "Invalid snapshot XML", Message: err.Error()}
-	}
-	if definition.XMLName.Local != "domainsnapshot" || strings.TrimSpace(definition.Name) == "" {
-		return &ce.CustomError{Title: "Invalid snapshot XML", Message: "The document must define a domainsnapshot with a non-empty name"}
-	}
-	if definition.Parent.Name == definition.Name {
-		return &ce.CustomError{Title: "Invalid snapshot XML", Message: "A snapshot cannot be its own parent"}
+		return &ce.CustomError{
+			Title:   "Invalid snapshot XML",
+			Message: err.Error(),
+		}
 	}
 
+	snapname := strings.TrimSpace(definition.Name)
+	parentname := strings.TrimSpace(definition.Parent.Name)
+
+	if definition.XMLName.Local != "domainsnapshot" || snapname == "" {
+		return &ce.CustomError{
+			Title:   "Invalid snapshot XML",
+			Message: "The document must define a domainsnapshot with a non-empty name",
+		}
+	}
+
+	if parentname == snapname {
+		return &ce.CustomError{
+			Title:   "Invalid snapshot XML",
+			Message: "A snapshot cannot be its own parent",
+		}
+	}
+
+	if len(isCurrent) > 1 {
+		return &ce.CustomError{
+			Title:   "Invalid arguments",
+			Message: "Only one current-snapshot designation may be specified",
+		}
+	}
+
+	// Resolve the libvirt connection
 	var cerr *ce.CustomError
+
 	if cerr = connection.ResolveConnectionURI(); cerr != nil {
 		return cerr
 	}
+
 	conn, cerr := shared.Connect2HVM()
 	if cerr != nil {
 		return cerr
 	}
 	defer conn.Close()
 
+	// Retrieve the VM domain
 	domain, cerr := shared.GetDomain(conn, vmname)
 	if cerr != nil {
 		return cerr
 	}
 	defer domain.Free()
 
-	// Snapshot metadata changes are performed with the VM shut down, matching
-	// the policy used by CreateSnapshot and RemoveSnapshot.
+	// Snapshot metadata operations follow the existing vmman shutdown policy.
 	shared.Wait4Shutdown(domain, vmname)
 
-	snapshots, err := domain.ListAllSnapshots(0)
-	if err != nil {
-		return &ce.CustomError{Title: "Unable to list snapshots", Message: err.Error()}
-	}
-	defer func() {
-		for i := range snapshots {
-			snapshots[i].Free()
-		}
-	}()
-
-	// Replacing a snapshot also removes its descendants. Otherwise, existing
-	// children could retain a parent relationship to the replaced definition.
-	for i := range snapshots {
-		name, nameErr := snapshots[i].GetName()
-		if nameErr != nil {
-			return &ce.CustomError{Title: "Unable to read snapshot name", Message: nameErr.Error()}
-		}
-		if name != definition.Name {
-			continue
-		}
-		if err = snapshots[i].Delete(libvirt.DOMAIN_SNAPSHOT_DELETE_CHILDREN); err != nil {
-			var lverr libvirt.Error
-			if errors.As(err, &lverr) {
-				return &ce.CustomError{Title: "Cannot replace existing snapshot " + definition.Name, Message: lverr.Message}
-			}
-			return &ce.CustomError{Title: "Cannot replace existing snapshot " + definition.Name, Message: err.Error()}
-		}
-		break
-	}
-
-	// A parent named in the XML must already exist on this VM. Parent-first
-	// application therefore supports restoring a tree from its exported files.
-	if parentName := strings.TrimSpace(definition.Parent.Name); parentName != "" {
-		parent, lookupErr := domain.SnapshotLookupByName(parentName, 0)
+	// If a parent is specified, ensure it has already been imported.
+	if parentname != "" {
+		parent, lookupErr := domain.SnapshotLookupByName(parentname, 0)
 		if lookupErr != nil {
-			return &ce.CustomError{Title: "Snapshot parent not found", Message: fmt.Sprintf("Snapshot %q must exist before importing %q: %s", parentName, definition.Name, lookupErr.Error())}
+			return &ce.CustomError{
+				Title: "Snapshot parent not found",
+				Message: fmt.Sprintf(
+					"Snapshot %q must exist before importing %q: %s",
+					parentname, snapname, lookupErr.Error(),
+				),
+			}
 		}
 		parent.Free()
 	}
 
-	created, err := domain.CreateSnapshotXML(string(data), 0)
+	// Redefine snapshot metadata without creating or deleting disk snapshots.
+	flags := libvirt.DOMAIN_SNAPSHOT_CREATE_REDEFINE
+
+	// Optionally designate this snapshot as the current one.
+	if len(isCurrent) == 1 && isCurrent[0] {
+		flags |= libvirt.DOMAIN_SNAPSHOT_CREATE_CURRENT
+	}
+
+	created, err := domain.CreateSnapshotXML(string(data), flags)
 	if err != nil {
 		var lverr libvirt.Error
 		if errors.As(err, &lverr) {
-			return &ce.CustomError{Title: "Cannot apply snapshot " + definition.Name + " to " + vmname, Message: lverr.Message}
+			return &ce.CustomError{
+				Title:   "Cannot import snapshot " + snapname + " into " + vmname,
+				Message: lverr.Message,
+			}
 		}
-		return &ce.CustomError{Title: "Cannot apply snapshot " + definition.Name + " to " + vmname, Message: err.Error()}
+		return &ce.CustomError{
+			Title:   "Cannot import snapshot " + snapname + " into " + vmname,
+			Message: err.Error(),
+		}
 	}
-	created.Free()
+	defer created.Free()
 
 	if !shared.QuietOutput {
-		fmt.Println(hftx.EnabledSign("Snapshot " + hftx.Gold(definition.Name) + hftx.Green(" applied to ") + hftx.Gold(vmname)))
+		fmt.Println(hftx.EnabledSign(
+			"Snapshot " + hftx.Gold(snapname) +
+				hftx.Green(" metadata imported into ") +
+				hftx.Gold(vmname),
+		))
 	}
+
 	return nil
 }

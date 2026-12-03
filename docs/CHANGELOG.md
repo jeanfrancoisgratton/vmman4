@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 1.5.1    2026.12.03
+
+### Changed
+
+- `snap importxml` now uses the proper snapshot creation flag, `libvirt.DOMAIN_SNAPSHOT_CREATE_REDEFINE` 
+
 ## 1.5.0 - 2026.12.03
 
 ### Added
