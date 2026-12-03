@@ -7,7 +7,7 @@ package cmd
 import (
 	"fmt"
 
-	"vmman4/cluster_mgt"
+	"vmman4/cluster"
 
 	"github.com/spf13/cobra"
 )
@@ -28,7 +28,7 @@ var clusterLsCmd = &cobra.Command{
 	Example: "vmman cluster ls",
 	Short:   "Pretty-print the contents of clusters.json",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := cluster_mgt.ListClusters(); err != nil {
+		if err := cluster.ListClusters(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -41,9 +41,9 @@ var clusterDefineCmd = &cobra.Command{
 	Long:    `The target hypervisor is taken from -c/--connectionfile (defaults to "local" when omitted). If the hypervisor/cluster pair already exists, its node list is replaced in place.`,
 	Args:    cobra.MinimumNArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		cluster := args[len(args)-1]
+		cname := args[len(args)-1]
 		nodes := args[:len(args)-1]
-		if err := cluster_mgt.DefineCluster(cluster, nodes); err != nil {
+		if err := cluster.DefineCluster(cname, nodes); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -57,7 +57,7 @@ var clusterRemoveCmd = &cobra.Command{
 	Long:    `The target hypervisor is taken from -c/--connectionfile (defaults to "local" when omitted).`,
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := cluster_mgt.RemoveCluster(args[0]); err != nil {
+		if err := cluster.RemoveCluster(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -70,7 +70,7 @@ var clusterStartCmd = &cobra.Command{
 	Short:   "Start every node in a cluster",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := cluster_mgt.StartCluster(args[0]); err != nil {
+		if err := cluster.StartCluster(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -83,7 +83,7 @@ var clusterStopCmd = &cobra.Command{
 	Short:   "Stop every node in a cluster",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := cluster_mgt.StopCluster(args[0]); err != nil {
+		if err := cluster.StopCluster(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -96,7 +96,7 @@ var clusterResetCmd = &cobra.Command{
 	Short:   "Stop then start every node in a cluster",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := cluster_mgt.ResetCluster(args[0]); err != nil {
+		if err := cluster.ResetCluster(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -110,12 +110,12 @@ var clusterSnaprevCmd = &cobra.Command{
 	Long:    "If snapshot_name is not set, each node's current snapshot will be used.",
 	Args:    cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
-		cluster := args[len(args)-1]
+		cname := args[len(args)-1]
 		sname := ""
 		if len(args) == 2 {
 			sname = args[0]
 		}
-		if err := cluster_mgt.SnapshotRevertOnClusterNodes(cluster, sname); err != nil {
+		if err := cluster.SnapshotRemoveOnClusterNodes(cname, sname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -128,12 +128,12 @@ var clusterSnaprmCmd = &cobra.Command{
 	Long:    "If snapshot_name is not set, each node's current snapshot will be removed.",
 	Args:    cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
-		cluster := args[len(args)-1]
+		cname := args[len(args)-1]
 		sname := ""
 		if len(args) == 2 {
 			sname = args[0]
 		}
-		if err := cluster_mgt.SnapshotRemoveOnClusterNodes(cluster, sname); err != nil {
+		if err := cluster.SnapshotRemoveOnClusterNodes(cname, sname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -146,13 +146,13 @@ var clusterSnapCreateCmd = &cobra.Command{
 	Long:    "If parent_snapshot_name is not set, the parent snapshot will be the current one",
 	Args:    cobra.RangeArgs(2, 3),
 	Run: func(cmd *cobra.Command, args []string) {
-		cluster := args[len(args)-1]
+		cname := args[len(args)-1]
 		sname := args[0]
 		pname := ""
 		if len(args) == 3 {
 			pname = args[1]
 		}
-		if err := cluster_mgt.SnapshotCreateOnClusterNodes(cluster, sname, pname); err != nil {
+		if err := cluster.SnapshotCreateOnClusterNodes(cname, sname, pname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},

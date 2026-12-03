@@ -7,7 +7,7 @@ package cmd
 
 import (
 	"fmt"
-	"vmman4/snapshot_mgt"
+	"vmman4/snapshot"
 
 	"github.com/spf13/cobra"
 )
@@ -29,7 +29,7 @@ var snapLsCmd = &cobra.Command{
 	Short:   "Lists all snapshots for one or more VMs",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := snapshot_mgt.ListSnapshots(args, snapLsAsTree); err != nil {
+		if err := snapshot.ListSnapshots(args, snapshot.SnapLsAsTree); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -47,7 +47,7 @@ var snapCreateCmd = &cobra.Command{
 		if len(args) > 2 {
 			pname = args[2]
 		}
-		if err := snapshot_mgt.CreateSnapshot(args[0], args[1], pname); err != nil {
+		if err := snapshot.CreateSnapshot(args[0], args[1], pname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -65,7 +65,7 @@ var snapRevertCmd = &cobra.Command{
 		if len(args) > 1 {
 			sname = args[1]
 		}
-		if err := snapshot_mgt.RevertSnapshot(args[0], sname); err != nil {
+		if err := snapshot.RevertSnapshot(args[0], sname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -83,7 +83,7 @@ var snapRmCmd = &cobra.Command{
 		if len(args) > 1 {
 			sname = args[1]
 		}
-		if err := snapshot_mgt.RemoveSnapshot(args[0], sname); err != nil {
+		if err := snapshot.RemoveSnapshot(args[0], sname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -92,16 +92,17 @@ var snapRmCmd = &cobra.Command{
 var snapDumpXmlCmd = &cobra.Command{
 	Use:     "dumpxml",
 	Aliases: []string{"dump", "xmldump"},
-	Example: "vmman snap dumpxml VM [SNAPSHOTNAME] [-f filename]",
+	Example: "vmman snap dumpxml VM [SNAPSHOTNAME] [-f filename] [-t]",
 	Short:   "Dumps a snapshot's XML description",
-	Long:    "If SNAPSHOTNAME is not set, the current snapshot will be used. Without -f, the XML is printed to stdout.",
-	Args:    cobra.RangeArgs(1, 2),
+	Long: `If SNAPSHOTNAME is not set, the current snapshot will be used. Without -f, the XML is printed to stdout.
+	if -t is set, the full snapshot tree is dump starting from the root (parent) snapshot, going downwards.`,
+	Args: cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		sname := ""
 		if len(args) > 1 {
 			sname = args[1]
 		}
-		if err := snapshot_mgt.DumpSnapshotXML(args[0], sname, snapDumpXMLFile); err != nil {
+		if err := snapshot.DumpSnapshotXML(args[0], sname, snapshot.SnapDumpXMLFile); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -111,13 +112,14 @@ func init() {
 	rootCmd.AddCommand(snapCmd)
 	snapCmd.AddCommand(snapLsCmd, snapCreateCmd, snapRevertCmd, snapRmCmd, snapDumpXmlCmd)
 
-	snapLsCmd.Flags().BoolVarP(&snapLsAsTree, "tree", "x", false, "Render the snapshot hierarchy as a tree")
+	snapLsCmd.Flags().BoolVarP(&snapshot.SnapLsAsTree, "tree", "x", false, "Render the snapshot hierarchy as a tree")
 
-	snapCreateCmd.Flags().StringVarP(&snapshot_mgt.SnapCreateDescription, "description", "d", "", "Description to embed in the snapshot")
+	snapCreateCmd.Flags().StringVarP(&snapshot.SnapCreateDescription, "description", "d", "", "Description to embed in the snapshot")
 
-	snapRmCmd.Flags().BoolVarP(&snapshot_mgt.SnapRmWithChildren, "with-children", "k", false, "Also delete the snapshot's children")
-	snapRmCmd.Flags().BoolVarP(&snapshot_mgt.SnapRmOnlyChildren, "only-children", "K", false, "Delete only the snapshot's children, keeping the snapshot itself")
+	snapRmCmd.Flags().BoolVarP(&snapshot.SnapRmWithChildren, "with-children", "k", false, "Also delete the snapshot's children")
+	snapRmCmd.Flags().BoolVarP(&snapshot.SnapRmOnlyChildren, "only-children", "K", false, "Delete only the snapshot's children, keeping the snapshot itself")
 	snapRmCmd.MarkFlagsMutuallyExclusive("with-children", "only-children")
 
-	snapDumpXmlCmd.Flags().StringVarP(&snapDumpXMLFile, "file", "f", "", "Write XML to file instead of stdout")
+	snapDumpXmlCmd.Flags().StringVarP(&snapshot.SnapDumpXMLFile, "file", "f", "", "Write XML to file instead of stdout")
+	snapDumpXmlCmd.Flags().BoolVarP(&snapshot.SnapDumpParentTree, "tree", "t", false, "Dump the whole snapshot tree")
 }

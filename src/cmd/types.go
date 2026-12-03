@@ -10,6 +10,3 @@ var buildVersion = "dev"
 var buildDate = "unknown"
 
 // snapshotCommands related vars
-
-var snapDumpXMLFile string
-var snapLsAsTree bool

@@ -11,7 +11,7 @@ import (
 )
 
 // PoolStateString maps a libvirt storage pool state to its display string.
-// Lives here (rather than in storagepool_mgt or volume_mgt) because both
+// Lives here (rather than in storagepool or volume) because both
 // packages need it and neither may import the other.
 func PoolStateString(state libvirt.StoragePoolState) string {
 	switch state {
@@ -41,7 +41,7 @@ type poolTargetXML struct {
 
 // PoolTargetPath returns a storage pool's target path (mount point /
 // directory), or "" for network pools / on error. Shared because both
-// storagepool_mgt (listing pools) and volume_mgt (resolving a volume's
+// storagepool (listing pools) and volume (resolving a volume's
 // owning pool) need it.
 func PoolTargetPath(pool *libvirt.StoragePool) string {
 	xmlDesc, err := pool.GetXMLDesc(0)

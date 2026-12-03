@@ -7,7 +7,7 @@ package cmd
 import (
 	"fmt"
 
-	"vmman4/volume_mgt"
+	"vmman4/volume"
 
 	"github.com/spf13/cobra"
 )
@@ -34,7 +34,7 @@ var volLsCmd = &cobra.Command{
 		if len(args) == 1 {
 			pool = args[0]
 		}
-		if err := volume_mgt.ListVolumes(pool); err != nil {
+		if err := volume.ListVolumes(pool); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -46,7 +46,7 @@ var volCreateCmd = &cobra.Command{
 	Short:   "Create a new qcow2 volume in a storage pool",
 	Args:    cobra.ExactArgs(3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := volume_mgt.NewVolume(args[0], args[1], args[2]); err != nil {
+		if err := volume.NewVolume(args[0], args[1], args[2]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -60,7 +60,7 @@ var volAttachCmd = &cobra.Command{
 	Long:    `The VM is shut down first (gracefully, then forcefully after 15s) if it's running, since the disk is attached to the persistent, inactive domain config. The new disk is given the next free vd* target device on the virtio bus.`,
 	Args:    cobra.ExactArgs(3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := volume_mgt.AttachVolume(args[0], args[1], args[2]); err != nil {
+		if err := volume.AttachVolume(args[0], args[1], args[2]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -73,7 +73,7 @@ var volRemoveCmd = &cobra.Command{
 	Short:   "Remove one or more volumes from a storage pool",
 	Args:    cobra.MinimumNArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := volume_mgt.RemoveVolume(args[0], args[1:]); err != nil {
+		if err := volume.RemoveVolume(args[0], args[1:]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},

@@ -8,7 +8,7 @@ package cmd
 import (
 	"fmt"
 
-	"vmman4/vm_mgt"
+	"vmman4/vm"
 
 	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
 	"github.com/spf13/cobra"
@@ -32,7 +32,7 @@ var vmLsCmd = &cobra.Command{
 	Example: "vmman vm list",
 	Short:   "List all VMs",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.ListVMs(); err != nil {
+		if err := vm.ListVMs(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -45,7 +45,7 @@ var vmInfoCmd = &cobra.Command{
 	Short:   "Show detailed information about a VM",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.VmInfo(args[0]); err != nil {
+		if err := vm.VmInfo(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -58,7 +58,7 @@ var vmStartCmd = &cobra.Command{
 	Short:   "Start one or many VMs",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.StartVM(args); err != nil {
+		if err := vm.StartVM(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -69,7 +69,7 @@ var vmStartAllCmd = &cobra.Command{
 	Example: "vmman vm startall",
 	Short:   "Start all VMs at once",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.StartAll(); err != nil {
+		if err := vm.StartAll(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -82,7 +82,7 @@ var vmStopCmd = &cobra.Command{
 	Short:   "Stop one or many VMs",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.StopVM(args); err != nil {
+		if err := vm.StopVM(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -94,7 +94,7 @@ var vmStopAllCmd = &cobra.Command{
 	Example: "vmman vm stopall",
 	Short:   "Stop all VMs at once",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.StopAll(); err != nil {
+		if err := vm.StopAll(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -107,7 +107,7 @@ var vmResetCmd = &cobra.Command{
 	Short:   "Stop then start one or many VMs",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.ResetVM(args); err != nil {
+		if err := vm.ResetVM(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -119,7 +119,7 @@ var vmResetAllCmd = &cobra.Command{
 	Example: "vmman vm resetall",
 	Short:   "Stop/Start all VMs at once",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.ResetAllVMs(); err != nil {
+		if err := vm.ResetAllVMs(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -133,7 +133,7 @@ var vmConsoleCmd = &cobra.Command{
 	Long:    "The -f/--force flag disconnects a previous session on the same VM before opening the new one.",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.Console(args[0]); err != nil {
+		if err := vm.Console(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -147,7 +147,7 @@ var vmRenameCmd = &cobra.Command{
 Also, if the VM holds any snapshot, they need to be removed before effecting the rename`,
 	Args: cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.RenameVM(args[0], args[1]); err != nil {
+		if err := vm.RenameVM(args[0], args[1]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -163,7 +163,7 @@ If only min_mem is passed, min_mem = max_mem.
 Overcommitting the hypervisor's physical memory is warned about, but not blocked.`,
 	Args: cobra.RangeArgs(2, 3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.SetVMem(args[0], args[1:]); err != nil {
+		if err := vm.SetVMem(args[0], args[1:]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -177,7 +177,7 @@ var vmSetVcpusCmd = &cobra.Command{
 	Long:    `Overcommitting the hypervisor's physical CPUs is warned about, but not blocked.`,
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.SetVCPUs(args[0], args[1]); err != nil {
+		if err := vm.SetVCPUs(args[0], args[1]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -191,7 +191,7 @@ var vmDumpXmlCmd = &cobra.Command{
 	Long:    `Shuts the VM down (if active) before dumping its inactive, migratable XML description.`,
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.DumpVmXML(args[0], args[1]); err != nil {
+		if err := vm.DumpVmXML(args[0], args[1]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -206,12 +206,12 @@ var vmCreateCmd = &cobra.Command{
 Pass -s/--sample [outfile] instead of a real spec file to generate a fully annotated example spec (defaults to ~/.config/JFG/vmman4/vmspec.sample.json) -- useful if you're not familiar with libvirt's concepts (pools, volumes, networks, etc).`,
 	Args: cobra.MaximumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if vm_mgt.SampleMode {
-			dest := vm_mgt.DefaultSampleFile()
+		if vm.SampleMode {
+			dest := vm.DefaultSampleFile()
 			if len(args) == 1 {
 				dest = args[0]
 			}
-			if err := vm_mgt.WriteSample(dest); err != nil {
+			if err := vm.WriteSample(dest); err != nil {
 				fmt.Println(err.Error())
 			}
 			return
@@ -220,7 +220,7 @@ Pass -s/--sample [outfile] instead of a real spec file to generate a fully annot
 			fmt.Println("Usage: vm create <spec.json>  (or: vm create -s [outfile] to generate a sample)")
 			return
 		}
-		if err := vm_mgt.CreateVM(args[0]); err != nil {
+		if err := vm.CreateVM(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -240,7 +240,7 @@ JSON file -- see ~/.config/JFG/vmman4/env-sample.json for a baseline; pass
 -E to use a file other than the default ~/.config/JFG/vmman4/env.json.`,
 	Args: cobra.ExactArgs(3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.ProvisionVM(args[0], args[1], args[2], vm_mgt.EnvFile); err != nil {
+		if err := vm.ProvisionVM(args[0], args[1], args[2], vm.EnvFile); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -254,7 +254,7 @@ var vmRemoveCmd = &cobra.Command{
 	Long:    `By default this command also removes the attached disks, unless the -k flag is passed`,
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm_mgt.RemoveVM(args); err != nil {
+		if err := vm.RemoveVM(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -265,12 +265,12 @@ func init() {
 	vmCmd.AddCommand(vmLsCmd, vmInfoCmd, vmCreateCmd, vmProvisionCmd, vmStartCmd, vmStartAllCmd, vmStopCmd, vmStopAllCmd, vmResetCmd,
 		vmResetAllCmd, vmConsoleCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd)
 
-	vmConsoleCmd.Flags().BoolVarP(&vm_mgt.ForceConsoleConnection, "force", "f", false, "Force previous session logout")
-	vmRemoveCmd.Flags().BoolVarP(&vm_mgt.KeepStorage, "keep", "k", false, "Keep VM disk after removal")
-	vmCreateCmd.Flags().BoolVarP(&vm_mgt.SampleMode, "sample", "s", false, "Write an annotated sample spec file instead of creating a VM")
-	vmStopCmd.Flags().BoolVarP(&vm_mgt.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
-	vmStopAllCmd.Flags().BoolVarP(&vm_mgt.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
-	vmResetCmd.Flags().BoolVarP(&vm_mgt.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
-	vmResetAllCmd.Flags().BoolVarP(&vm_mgt.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
-	vmProvisionCmd.Flags().StringVarP(&vm_mgt.EnvFile, "environment", "E", "", "Environment file (default: ~/.config/JFG/vmman4/env.json)")
+	vmConsoleCmd.Flags().BoolVarP(&vm.ForceConsoleConnection, "force", "f", false, "Force previous session logout")
+	vmRemoveCmd.Flags().BoolVarP(&vm.KeepStorage, "keep", "k", false, "Keep VM disk after removal")
+	vmCreateCmd.Flags().BoolVarP(&vm.SampleMode, "sample", "s", false, "Write an annotated sample spec file instead of creating a VM")
+	vmStopCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
+	vmStopAllCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
+	vmResetCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
+	vmResetAllCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
+	vmProvisionCmd.Flags().StringVarP(&vm.EnvFile, "environment", "E", "", "Environment file (default: ~/.config/JFG/vmman4/env.json)")
 }

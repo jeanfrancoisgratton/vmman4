@@ -8,7 +8,7 @@ package cmd
 import (
 	"fmt"
 
-	"vmman4/connection_mgt"
+	"vmman4/connection"
 
 	"github.com/spf13/cobra"
 )
@@ -30,7 +30,7 @@ var connLsCmd = &cobra.Command{
 	Example: "vmman conn ls",
 	Short:   "List saved connection files",
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := connection_mgt.ListConnections(); err != nil {
+		if err := connection.ListConnections(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -43,7 +43,7 @@ var connRmCmd = &cobra.Command{
 	Short:   "Delete one or more connection files",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := connection_mgt.RemoveConnection(args); err != nil {
+		if err := connection.RemoveConnection(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -56,7 +56,7 @@ var connAddCmd = &cobra.Command{
 	Short:   "Interactively create a connection file",
 	Long:    `Prompts for a connection name, host, username, and an optional comment, then saves the result to ~/.config/JFG/vmman4/<name>.json. Pass --host, --username, and/or --comments to pre-fill any of those and skip their prompt.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := connection_mgt.CreateConnection(); err != nil {
+		if err := connection.CreateConnection(); err != nil {
 			fmt.Println(err.Error())
 		}
 
@@ -71,7 +71,7 @@ var connInfoCmd = &cobra.Command{
 	Long:    `You can list as many connection files as you wish, here`,
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := connection_mgt.ExplainConnFile(args); err != nil {
+		if err := connection.ExplainConnFile(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -81,10 +81,10 @@ func init() {
 	rootCmd.AddCommand(connCmd)
 	connCmd.AddCommand(connLsCmd, connRmCmd, connAddCmd, connInfoCmd)
 
-	//connAddCmd.Flags().StringVar(&connection_mgt.ConnectionName, "connection_mgt", "", "Target hypervisor")
-	connAddCmd.Flags().StringVar(&connection_mgt.ConnectionHost, "host", "", "Hostname or IP of the remote hypervisor (skips the host prompt)")
-	connAddCmd.Flags().StringVar(&connection_mgt.ConnectionUser, "username", "", "SSH username for the remote hypervisor (skips the username prompt)")
-	connAddCmd.Flags().StringVar(&connection_mgt.ConnectionComment, "comments", "", "Optional free-text comment for the connection (skips the comment prompt)")
+	//connAddCmd.Flags().StringVar(&connection.ConnectionName, "connection", "", "Target hypervisor")
+	connAddCmd.Flags().StringVar(&connection.ConnectionHost, "host", "", "Hostname or IP of the remote hypervisor (skips the host prompt)")
+	connAddCmd.Flags().StringVar(&connection.ConnectionUser, "username", "", "SSH username for the remote hypervisor (skips the username prompt)")
+	connAddCmd.Flags().StringVar(&connection.ConnectionComment, "comments", "", "Optional free-text comment for the connection (skips the comment prompt)")
 	//// if one the above flag is set, the 3 others have to be set as well
 	//connAddCmd.MarkFlagsRequiredTogether("host", "username", "comments")
 }

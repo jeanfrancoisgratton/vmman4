@@ -8,7 +8,7 @@ package cmd
 import (
 	"fmt"
 
-	"vmman4/storagepool_mgt"
+	"vmman4/storagepool"
 
 	"github.com/spf13/cobra"
 )
@@ -28,7 +28,7 @@ var poolLsCmd = &cobra.Command{
 	Example: "vmman pool list",
 	Short:   "Gives extended information about the storage pools",
 	Run: func(cmd *cobra.Command, args []string) {
-		if _, err := storagepool_mgt.ListStoragePools(); err != nil {
+		if _, err := storagepool.ListStoragePools(); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -40,7 +40,7 @@ var poolCreateCmd = &cobra.Command{
 	Short:   "Define, build and start a new directory-backed storage pool",
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool_mgt.CreatePool(args[0], args[1]); err != nil {
+		if err := storagepool.CreatePool(args[0], args[1]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -53,7 +53,7 @@ var poolStartCmd = &cobra.Command{
 	Short:   "Start (activate) a defined but inactive storage pool",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool_mgt.StartPool(args[0]); err != nil {
+		if err := storagepool.StartPool(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -66,7 +66,7 @@ var poolStopCmd = &cobra.Command{
 	Short:   "Stop (deactivate) an active storage pool",
 	Args:    cobra.ExactArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool_mgt.StopPool(args[0]); err != nil {
+		if err := storagepool.StopPool(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -80,7 +80,7 @@ var poolRemoveCmd = &cobra.Command{
 	Long:    `By default this command also wipes the pool's underlying storage, unless the -k flag is passed`,
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool_mgt.RemovePool(args); err != nil {
+		if err := storagepool.RemovePool(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -91,5 +91,5 @@ func init() {
 
 	poolCmd.AddCommand(poolLsCmd, poolCreateCmd, poolStartCmd, poolStopCmd, poolRemoveCmd)
 
-	poolRemoveCmd.Flags().BoolVarP(&storagepool_mgt.KeepPoolStorage, "keep", "k", false, "Keep pool storage after removal")
+	poolRemoveCmd.Flags().BoolVarP(&storagepool.KeepPoolStorage, "keep", "k", false, "Keep pool storage after removal")
 }
