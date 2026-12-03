@@ -1,6 +1,6 @@
 // vmman4
 // Written by J.F.Gratton <jean-francois@famillegratton.net>
-// Original filename: src/cmd/poolCommands.go
+// Original filename: src/cmd/pool_commands.go
 // Original timestamp: 2026/05/30 21:52:04
 
 package cmd

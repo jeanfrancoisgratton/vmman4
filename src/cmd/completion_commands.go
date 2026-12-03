@@ -1,7 +1,7 @@
 // vmman4
 // Written by J.F. Gratton <jean-francois@famillegratton.net>
 // Original timestamp: 2025/09/15 08:35
-// Original filename: src/cmd/completionCommands.go
+// Original filename: src/cmd/completion_commands.go
 // Bash/Zsh completion scripts via Cobra.
 
 package cmd

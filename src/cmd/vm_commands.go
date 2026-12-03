@@ -1,6 +1,6 @@
 // vmman4
 // Written by J.F.Gratton <jean-francois@famillegratton.net>
-// Original filename: src/cmd/vmCommands.go
+// Original filename: src/cmd/vm_commands.go
 // Original timestamp: 2026/05/26 21:21:12
 
 package cmd

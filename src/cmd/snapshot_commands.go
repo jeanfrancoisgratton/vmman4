@@ -1,6 +1,6 @@
 // vmman4
 // Written by J.F. Gratton <jean-francois@famillegratton.net>
-// Original filename: src/cmd/snapshotCommands.go
+// Original filename: src/cmd/snapshot_commands.go
 // Original timestamp : 2026.09.12 18:58:48
 
 package cmd

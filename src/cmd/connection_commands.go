@@ -1,6 +1,6 @@
 // vmman4
 // Written by J.F.Gratton <jean-francois@famillegratton.net>
-// Original filename: src/cmd/connectionCommands.go
+// Original filename: src/cmd/connection_commands.go
 // Original timestamp: 2026/05/20 08:05:46
 
 package cmd
