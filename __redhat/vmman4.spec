@@ -61,6 +61,13 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Thu Dec 03 2026 Binary package builder <builder@famillegratton.net> 1.5.0-1
+- feature: new -t flag to snap xmldump, new snap xmlimport functionality
+- housekeeping: version bunp
+- refactoring part 2: filename renaming, no functional effect
+- refactoring: changed the name of most packages
+- chore: update changelog for 1.4.3-1
+
 * Fri Nov 27 2026 Binary package builder <builder@famillegratton.net> 1.4.3-1
 - Merge remote-tracking branch 'refs/remotes/origin/develop' into develop
 - enhancement: coloured output in various ls subcommands
