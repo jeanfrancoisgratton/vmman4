@@ -89,13 +89,28 @@ var snapRmCmd = &cobra.Command{
 	},
 }
 
+var snapImportXmlCmd = &cobra.Command{
+	Use:     "importxml VM XMLFILE",
+	Aliases: []string{"applyxml"},
+	Example: "vmman snap importxml VM snapshot.xml",
+	Short:   "Applies a snapshot definition XML file to a VM",
+	Long:    "Defines the snapshot described by XMLFILE on VM. If a snapshot with the same name already exists, that snapshot and its descendants are deleted first. Any parent snapshot referenced by the XML must already exist.",
+	Args:    cobra.ExactArgs(2),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := snapshot.ApplySnapshotXML(args[0], args[1]); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
 var snapDumpXmlCmd = &cobra.Command{
 	Use:     "dumpxml",
 	Aliases: []string{"dump", "xmldump"},
 	Example: "vmman snap dumpxml VM [SNAPSHOTNAME] [-f filename] [-t]",
 	Short:   "Dumps a snapshot's XML description",
 	Long: `If SNAPSHOTNAME is not set, the current snapshot will be used. Without -f, the XML is printed to stdout.
-	if -t is set, the full snapshot tree is dump starting from the root (parent) snapshot, going downwards.`,
+	if -t is set, the full snapshot tree is dumped starting from its root snapshots, going downwards.
+	With -t and -f, -f names an output directory; one XML file is written per snapshot.`,
 	Args: cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		sname := ""
@@ -110,7 +125,7 @@ var snapDumpXmlCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(snapCmd)
-	snapCmd.AddCommand(snapLsCmd, snapCreateCmd, snapRevertCmd, snapRmCmd, snapDumpXmlCmd)
+	snapCmd.AddCommand(snapLsCmd, snapCreateCmd, snapRevertCmd, snapRmCmd, snapDumpXmlCmd, snapImportXmlCmd)
 
 	snapLsCmd.Flags().BoolVarP(&snapshot.SnapLsAsTree, "tree", "x", false, "Render the snapshot hierarchy as a tree")
 
@@ -121,5 +136,5 @@ func init() {
 	snapRmCmd.MarkFlagsMutuallyExclusive("with-children", "only-children")
 
 	snapDumpXmlCmd.Flags().StringVarP(&snapshot.SnapDumpXMLFile, "file", "f", "", "Write XML to file instead of stdout")
-	snapDumpXmlCmd.Flags().BoolVarP(&snapshot.SnapDumpParentTree, "tree", "t", false, "Dump the whole snapshot tree")
+	snapDumpXmlCmd.Flags().BoolVarP(&snapshot.SnapDumpFullTree, "tree", "t", false, "Dump the whole snapshot tree")
 }

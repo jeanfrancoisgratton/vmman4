@@ -12,7 +12,7 @@ var SnapRmOnlyChildren bool
 var SnapCreateDescription string
 var SnapDumpXMLFile string
 var SnapLsAsTree bool
-var SnapDumpParentTree bool
+var SnapDumpFullTree bool
 
 // Snapshot XML definitions
 type ParentElement struct {
@@ -38,4 +38,14 @@ type snapTreeNode struct {
 	name     string
 	current  bool
 	children []*snapTreeNode
+}
+
+// snapshotDefinition is the subset of a libvirt snapshot document needed to
+// validate its identity and parent before passing the original XML to libvirt.
+type snapshotDefinition struct {
+	XMLName xml.Name `xml:"domainsnapshot"`
+	Name    string   `xml:"name"`
+	Parent  struct {
+		Name string `xml:"name"`
+	} `xml:"parent"`
 }
