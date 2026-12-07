@@ -13,73 +13,12 @@ import (
 
 	"vmman4/connection"
 	"vmman4/shared"
+	"vmman4/snapshot"
 
 	ce "github.com/jeanfrancoisgratton/customError/v3"
 	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
 	"libvirt.org/go/libvirt"
 )
-
-type migrationDomainXML struct {
-	Name string `xml:"name"`
-	OS   struct {
-		NVRAM *struct{} `xml:"nvram"`
-	} `xml:"os"`
-	Devices struct {
-		HostDevices []struct{} `xml:"hostdev"`
-		TPMDevices  []struct{} `xml:"tpm"`
-		Interfaces  []struct {
-			Source struct {
-				Network string `xml:"network,attr"`
-			} `xml:"source"`
-		} `xml:"interface"`
-		Disks []struct {
-			Device string `xml:"device,attr"`
-			Type   string `xml:"type,attr"`
-			Driver struct {
-				Type string `xml:"type,attr"`
-			} `xml:"driver"`
-			Source struct {
-				File string `xml:"file,attr"`
-			} `xml:"source"`
-			BackingStore *struct {
-				Source struct {
-					File string `xml:"file,attr"`
-					Dev  string `xml:"dev,attr"`
-				} `xml:"source"`
-				BackingStore *struct {
-					Source struct {
-						File string `xml:"file,attr"`
-						Dev  string `xml:"dev,attr"`
-					} `xml:"source"`
-				} `xml:"backingStore"`
-			} `xml:"backingStore"`
-		} `xml:"disk"`
-	} `xml:"devices"`
-}
-
-type migrationSnapshotXML struct {
-	Name   string `xml:"name"`
-	Parent struct {
-		Name string `xml:"name"`
-	} `xml:"parent"`
-}
-
-type migrationSnapshot struct {
-	name    string
-	parent  string
-	xml     string
-	current bool
-}
-
-type migrationDisk struct {
-	sourcePath string
-	poolName   string
-	volumeName string
-	format     string
-	capacity   uint64
-	sourceVol  *libvirt.StorageVol
-	destVol    *libvirt.StorageVol
-}
 
 // MigrateVM performs an offline, cross-hypervisor move. Disk images are copied
 // byte-for-byte through libvirt streams; qcow2 internal snapshots therefore
@@ -91,10 +30,12 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	if destinationVM == "" {
 		destinationVM = sourceVM
 	}
+	migrationProgress("[1/8] Preflight: resolving source/destination and validating VM configuration...")
 	if destinationConnection == "" || sourceVM == "" || destinationVM == "" {
 		return &ce.CustomError{Title: "Invalid migration arguments"}
 	}
 
+	migrationProgress("  Resolving source hypervisor connection...")
 	if err := connection.ResolveConnectionURI(); err != nil {
 		return err
 	}
@@ -107,6 +48,7 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		return &ce.CustomError{Title: "Source and destination are the same hypervisor", Message: "vmman migration only supports moves between distinct hypervisors"}
 	}
 
+	migrationProgress("  Connecting to source and destination hypervisors...")
 	sourceConn, cerr := shared.Connect2HVM()
 	if cerr != nil {
 		return cerr
@@ -157,10 +99,14 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		return &ce.CustomError{Title: "Transient VMs cannot be migrated", Message: "The source VM must have a persistent libvirt definition"}
 	}
 
-	domainXML, err := srcDomain.GetXMLDesc(libvirt.DOMAIN_XML_INACTIVE | libvirt.DOMAIN_XML_SECURE)
+	// Preflight: export the same inactive, secure, migratable XML used by
+	// vm dumpxml, but retain it in memory for the destination definition.
+	migrationProgress("  Exporting inactive, secure, migratable source VM XML...")
+	domainXML, err := GetMigratableDomainXML(srcDomain)
 	if err != nil {
 		return fail("Unable to read inactive source domain XML", err)
 	}
+	migrationProgress("  Source VM XML exported; validating destination compatibility...")
 	var parsed migrationDomainXML
 	if err := xml.Unmarshal([]byte(domainXML), &parsed); err != nil {
 		return fail("Unable to parse source domain XML", err)
@@ -177,6 +123,7 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	if len(parsed.Devices.TPMDevices) > 0 {
 		return &ce.CustomError{Title: "Unsupported TPM state", Message: "The VM uses a virtual TPM whose persistent state is stored outside its disk images; TPM state transfer is not implemented."}
 	}
+	migrationProgress("  Checking destination libvirt networks...")
 	for _, iface := range parsed.Devices.Interfaces {
 		if iface.Source.Network == "" {
 			continue
@@ -188,11 +135,20 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		_ = network.Free()
 	}
 
-	snapshots, err := exportMigrationSnapshots(srcDomain)
+	// Preflight: export snapshot XML through the same snapshot-package
+	// helper used by snapshot dumpxml -t.
+	migrationProgress("  Exporting source snapshot XML and hierarchy...")
+	snapshots, err := snapshot.ExportSnapshotDefinitions(srcDomain)
 	if err != nil {
 		return fail("Unable to export source snapshot metadata", err)
 	}
+	orderedSnapshots, err := snapshot.OrderSnapshotDefinitions(snapshots)
+	if err != nil {
+		return fail("Invalid source snapshot hierarchy", err)
+	}
+	migrationProgress("  Exported VM XML and %d snapshot XML definition(s).", len(snapshots))
 
+	migrationProgress("  Checking destination storage pools, disk formats, volume names and free space...")
 	disks, pathMap, err := prepareMigrationDisks(sourceConn, destConn, parsed, sourceVM, destinationVM, destinationPool, len(snapshots) > 0)
 	if err != nil {
 		return fail("Migration storage preflight failed", err)
@@ -226,8 +182,11 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		}
 	}()
 
-	// All destination and storage preflight checks have passed. Stop the
-	// source before reading any disk bytes.
+	migrationProgress("[1/8] Preflight passed: %d disk(s) validated; destination pools, volumes, VM name, UUID and networks checked.", len(disks))
+
+	// Stage 2: all static preflight checks have passed. Stop the source before reading
+	// any disk bytes.
+	migrationProgress("[2/8] Shutting down source VM %q...", sourceVM)
 	shared.Wait4Shutdown(srcDomain, sourceVM)
 	active, err := srcDomain.IsActive()
 	if err != nil {
@@ -236,8 +195,13 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	if active {
 		return &ce.CustomError{Title: "Source VM did not shut down", Message: "Migration aborted; the source domain remains defined"}
 	}
+	migrationProgress("  Source VM is shut off; disk images are ready for a consistent copy.")
 
+	// Stage 3: copy each volume byte-for-byte using sparse libvirt streams.
+	migrationProgress("[3/8] Copying %d disk image(s) to the destination...", len(disks))
 	for i := range disks {
+		migrationProgress("  Disk %d/%d: %s -> pool %s / volume %s (%d bytes)",
+			i+1, len(disks), disks[i].sourcePath, disks[i].poolName, disks[i].volumeName, disks[i].capacity)
 		if err := createAndCopyMigrationDisk(sourceConn, destConn, &disks[i]); err != nil {
 			if disks[i].destVol != nil {
 				createdDest = append(createdDest, disks[i].destVol)
@@ -245,57 +209,72 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 			return fail("Unable to copy disk "+disks[i].sourcePath, err)
 		}
 		createdDest = append(createdDest, disks[i].destVol)
+		migrationProgress("  Disk %d/%d copied and verified.", i+1, len(disks))
 	}
 
-	// Rewrite only exact disk paths and the root domain name.
+	// Stage 4: rewrite only exact disk paths and the root domain name.
 	destinationXML := domainXML
 	for oldPath, newPath := range pathMap {
 		destinationXML = rewriteMigrationXMLPath(destinationXML, oldPath, newPath)
 	}
 	destinationXML = strings.Replace(destinationXML, "<name>"+xmlEscape(sourceVM)+"</name>", "<name>"+xmlEscape(destinationVM)+"</name>", 1)
 
+	migrationProgress("[4/8] Defining destination VM %q...", destinationVM)
 	destDomain, err := destConn.DomainDefineXML(destinationXML)
 	if err != nil {
 		return fail("Unable to define destination VM", err)
 	}
 	defer destDomain.Free()
 
-	orderedSnapshots, err := orderMigrationSnapshots(snapshots)
-	if err != nil {
-		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
-		return fail("Invalid source snapshot hierarchy", err)
-	}
-	for _, snap := range orderedSnapshots {
-		snapshotXML := rewriteSnapshotDomainName(snap.xml, sourceVM, destinationVM)
+	// Stage 5: restore snapshot metadata parent-first. The qcow2 images
+	// already contain the actual internal disk snapshots.
+	migrationProgress("[5/8] Recreating %d internal snapshot definition(s)...", len(orderedSnapshots))
+	for i, snap := range orderedSnapshots {
+		snapshotXML := rewriteSnapshotDomainName(snap.XML, sourceVM, destinationVM)
 		for oldPath, newPath := range pathMap {
 			snapshotXML = rewriteMigrationXMLPath(snapshotXML, oldPath, newPath)
 		}
-		flags := libvirt.DOMAIN_SNAPSHOT_CREATE_REDEFINE
-		created, e := destDomain.CreateSnapshotXML(snapshotXML, flags)
-		if e != nil {
+		if _, e := snapshot.RedefineSnapshotXML(destDomain, snapshotXML, false); e != nil {
 			_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
-			return fail("Unable to restore snapshot metadata "+snap.name, e)
+			return fail("Unable to restore snapshot metadata "+snap.Name, e)
 		}
-		_ = created.Free()
+		migrationProgress("  Snapshot %d/%d restored: %s", i+1, len(orderedSnapshots), snap.Name)
 	}
 	for _, snap := range orderedSnapshots {
-		if !snap.current {
+		if !snap.Current {
 			continue
 		}
-		snapshotXML := rewriteSnapshotDomainName(snap.xml, sourceVM, destinationVM)
+		snapshotXML := rewriteSnapshotDomainName(snap.XML, sourceVM, destinationVM)
 		for oldPath, newPath := range pathMap {
 			snapshotXML = rewriteMigrationXMLPath(snapshotXML, oldPath, newPath)
 		}
-		created, e := destDomain.CreateSnapshotXML(snapshotXML, libvirt.DOMAIN_SNAPSHOT_CREATE_REDEFINE|libvirt.DOMAIN_SNAPSHOT_CREATE_CURRENT)
-		if e != nil {
+		if _, e := snapshot.RedefineSnapshotXML(destDomain, snapshotXML, true); e != nil {
 			_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
-			return fail("Unable to designate current destination snapshot "+snap.name, e)
+			return fail("Unable to designate current destination snapshot "+snap.Name, e)
 		}
-		_ = created.Free()
+		migrationProgress("  Current snapshot designation restored: %s", snap.Name)
 	}
 
-	// Confirm the destination definition and snapshot inventory before
-	// removing the source definition or its storage.
+	// Stage 6: confirm the destination definition and snapshot inventory
+	// before removing the source definition or its storage.
+	migrationProgress("[6/8] Verifying destination VM definition and snapshot inventory...")
+	definedName, err := destDomain.GetName()
+	if err != nil {
+		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
+		return fail("Unable to verify destination VM definition", err)
+	}
+	if definedName != destinationVM {
+		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
+		return &ce.CustomError{Title: "Destination VM verification failed", Message: fmt.Sprintf("expected name %q, found %q", destinationVM, definedName)}
+	}
+	destUUID, err := destDomain.GetUUIDString()
+	if err != nil || destUUID != sourceUUID {
+		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
+		if err != nil {
+			return fail("Unable to verify destination VM UUID", err)
+		}
+		return &ce.CustomError{Title: "Destination VM UUID verification failed", Message: fmt.Sprintf("expected %q, found %q", sourceUUID, destUUID)}
+	}
 	destSnapshots, err := destDomain.ListAllSnapshots(0)
 	if err != nil {
 		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
@@ -324,19 +303,19 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		return &ce.CustomError{Title: "Destination snapshot verification failed", Message: fmt.Sprintf("expected %d snapshots, found %d", len(snapshots), len(destinationSnapshotNames))}
 	}
 	for _, snap := range snapshots {
-		if !destinationSnapshotNames[snap.name] {
+		if !destinationSnapshotNames[snap.Name] {
 			_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
-			return &ce.CustomError{Title: "Destination snapshot verification failed", Message: "snapshot " + snap.name + " is missing"}
+			return &ce.CustomError{Title: "Destination snapshot verification failed", Message: "snapshot " + snap.Name + " is missing"}
 		}
-		if snap.current && destinationCurrent != snap.name {
+		if snap.Current && destinationCurrent != snap.Name {
 			_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
-			return &ce.CustomError{Title: "Destination current snapshot verification failed", Message: fmt.Sprintf("expected %q, found %q", snap.name, destinationCurrent)}
+			return &ce.CustomError{Title: "Destination current snapshot verification failed", Message: fmt.Sprintf("expected %q, found %q", snap.Name, destinationCurrent)}
 		}
 	}
 	if destinationCurrent != "" {
 		foundCurrent := false
 		for _, snap := range snapshots {
-			if snap.current && snap.name == destinationCurrent {
+			if snap.Current && snap.Name == destinationCurrent {
 				foundCurrent = true
 				break
 			}
@@ -347,19 +326,26 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		}
 	}
 
+	migrationProgress("  Destination verification passed: %d snapshot(s); current=%q.", len(destinationSnapshotNames), destinationCurrent)
+	// Stage 7: the destination is now verified; remove the source definition.
+	migrationProgress("[7/8] Removing the source VM definition...")
 	if err := srcDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA); err != nil {
 		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
 		return fail("Destination created, but source VM could not be undefined", err)
 	}
 	migrationCommitted = true
 
-	// Storage cleanup is deliberately last. A cleanup failure leaves the
-	// destination usable and is reported without rolling it back.
+	// Stage 8: storage cleanup is deliberately last. A cleanup failure
+	// leaves the destination usable and is reported without rolling it back.
+	migrationProgress("[8/8] Removing source disk volumes...")
 	var cleanupErrors []string
 	for i := range disks {
 		if disks[i].sourceVol != nil {
+			migrationProgress("  Removing source volume %d/%d: %s", i+1, len(disks), disks[i].sourcePath)
 			if e := disks[i].sourceVol.Delete(0); e != nil {
 				cleanupErrors = append(cleanupErrors, disks[i].sourcePath+": "+e.Error())
+			} else {
+				migrationProgress("  Source volume removed: %s", disks[i].sourcePath)
 			}
 		}
 		if disks[i].destVol != nil {
@@ -449,18 +435,15 @@ func prepareMigrationDisks(sourceConn, destConn *libvirt.Connect, domain migrati
 			_ = sourceVol.Free()
 			return nil, nil, fmt.Errorf("destination pool %q is not active", targetPool)
 		}
-		poolXML, err := pool.GetXMLDesc(0)
+		poolType := shared.PoolType(pool)
 		_ = pool.Free()
-		if err != nil {
+		if poolType == "" {
 			_ = sourceVol.Free()
-			return nil, nil, err
+			return nil, nil, fmt.Errorf("cannot determine the backend type of destination pool %q", targetPool)
 		}
-		var poolType struct {
-			Type string `xml:"type,attr"`
-		}
-		if err := xml.Unmarshal([]byte(poolXML), &poolType); err != nil || poolType.Type != "dir" {
+		if poolType != "dir" {
 			_ = sourceVol.Free()
-			return nil, nil, fmt.Errorf("destination pool %q must be a directory-backed pool", targetPool)
+			return nil, nil, fmt.Errorf("destination pool %q must be a directory-backed pool (found %q)", targetPool, poolType)
 		}
 		volName := filepath.Base(disk.Source.File)
 		volName = renameMigrationVolume(volName, sourceVM, destinationVM)
@@ -569,6 +552,7 @@ func renameMigrationVolume(name, sourceVM, destinationVM string) string {
 }
 
 func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *migrationDisk) error {
+	migrationProgress("    Creating destination volume %q in pool %q...", disk.volumeName, disk.poolName)
 	volXML := fmt.Sprintf(`<volume><name>%s</name><capacity unit="bytes">%d</capacity><target><format type="%s"/></target></volume>`,
 		xmlEscape(disk.volumeName), disk.capacity, disk.format)
 	pool, err := destConn.LookupStoragePoolByName(disk.poolName)
@@ -593,12 +577,30 @@ func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *mig
 	}
 	defer dstStream.Free()
 
+	migrationProgress("    Starting sparse volume transfer...")
 	if err := destVol.Upload(dstStream, 0, 0, libvirt.STORAGE_VOL_UPLOAD_SPARSE_STREAM); err != nil {
 		return fmt.Errorf("cannot initialize destination upload stream: %w", err)
 	}
 	if err := disk.sourceVol.Download(srcStream, 0, 0, libvirt.STORAGE_VOL_DOWNLOAD_SPARSE_STREAM); err != nil {
 		_ = dstStream.Abort()
 		return fmt.Errorf("cannot initialize source download stream: %w", err)
+	}
+
+	var transferred int64
+	lastReportedPercent := -1
+	reportTransfer := func(amount int64) {
+		transferred += amount
+		if shared.QuietOutput || disk.capacity == 0 {
+			return
+		}
+		percent := int(float64(transferred) * 100 / float64(disk.capacity))
+		if percent > 100 {
+			percent = 100
+		}
+		if percent > lastReportedPercent && percent < 100 && percent >= lastReportedPercent+10 {
+			fmt.Printf("\r        Transfer progress: %3d%%", percent)
+			lastReportedPercent = percent
+		}
 	}
 
 	sendErr := srcStream.SparseRecvAll(
@@ -614,12 +616,20 @@ func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *mig
 					return total, errors.New("destination stream accepted zero bytes")
 				}
 			}
+			reportTransfer(int64(total))
 			return total, nil
 		},
 		func(_ *libvirt.Stream, holeLength int64) error {
-			return dstStream.SendHole(holeLength, 0)
+			if err := dstStream.SendHole(holeLength, 0); err != nil {
+				return err
+			}
+			reportTransfer(holeLength)
+			return nil
 		},
 	)
+	if !shared.QuietOutput && lastReportedPercent >= 0 {
+		fmt.Println()
+	}
 	if sendErr != nil {
 		_ = srcStream.Abort()
 		_ = dstStream.Abort()
@@ -632,6 +642,9 @@ func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *mig
 	if err := dstStream.Finish(); err != nil {
 		return fmt.Errorf("destination stream did not finish cleanly: %w", err)
 	}
+	if !shared.QuietOutput {
+		fmt.Printf("\r        Transfer progress: 100%%\n")
+	}
 	destinationInfo, err := disk.destVol.GetInfo()
 	if err != nil {
 		return fmt.Errorf("unable to verify destination volume %q: %w", disk.volumeName, err)
@@ -640,82 +653,6 @@ func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *mig
 		return fmt.Errorf("destination volume %q has capacity %d bytes; expected %d", disk.volumeName, destinationInfo.Capacity, disk.capacity)
 	}
 	return nil
-}
-
-func exportMigrationSnapshots(domain *libvirt.Domain) ([]migrationSnapshot, error) {
-	snaps, err := domain.ListAllSnapshots(0)
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		for _, snap := range snaps {
-			_ = snap.Free()
-		}
-	}()
-	result := make([]migrationSnapshot, 0, len(snaps))
-	currentCount := 0
-	seen := make(map[string]bool)
-	for _, snap := range snaps {
-		name, err := snap.GetName()
-		if err != nil {
-			return nil, err
-		}
-		if seen[name] {
-			return nil, fmt.Errorf("duplicate snapshot name %q", name)
-		}
-		seen[name] = true
-		data, err := snap.GetXMLDesc(0)
-		if err != nil {
-			return nil, err
-		}
-		var meta migrationSnapshotXML
-		if err := xml.Unmarshal([]byte(data), &meta); err != nil {
-			return nil, err
-		}
-		current, err := snap.IsCurrent(0)
-		if err != nil {
-			return nil, err
-		}
-		if current {
-			currentCount++
-		}
-		result = append(result, migrationSnapshot{name: name, parent: meta.Parent.Name, xml: data, current: current})
-	}
-	if currentCount > 1 {
-		return nil, errors.New("more than one snapshot is marked current")
-	}
-	return result, nil
-}
-
-func orderMigrationSnapshots(snapshots []migrationSnapshot) ([]migrationSnapshot, error) {
-	byName := make(map[string]migrationSnapshot, len(snapshots))
-	for _, snap := range snapshots {
-		byName[snap.name] = snap
-	}
-	for _, snap := range snapshots {
-		if snap.parent != "" {
-			if _, ok := byName[snap.parent]; !ok {
-				return nil, fmt.Errorf("snapshot %q references missing parent %q", snap.name, snap.parent)
-			}
-		}
-	}
-	ordered := make([]migrationSnapshot, 0, len(snapshots))
-	added := make(map[string]bool)
-	for len(ordered) < len(snapshots) {
-		progress := false
-		for _, snap := range snapshots {
-			if added[snap.name] || (snap.parent != "" && !added[snap.parent]) {
-				continue
-			}
-			ordered = append(ordered, snap)
-			added[snap.name] = true
-			progress = true
-		}
-		if !progress {
-			return nil, errors.New("snapshot hierarchy contains a cycle")
-		}
-	}
-	return ordered, nil
 }
 
 func rewriteMigrationXMLPath(document, oldPath, newPath string) string {

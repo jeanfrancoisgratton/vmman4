@@ -6,7 +6,6 @@
 package snapshot
 
 import (
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"os"
@@ -98,59 +97,31 @@ func DumpSnapshotXML(vmname, sname, filename string) *ce.CustomError {
 // When filename is supplied, it is treated as an output directory and one XML file
 // is written per snapshot. Otherwise, the XML documents are written to stdout.
 func dumpSnapshotTree(domain *libvirt.Domain, directory string) *ce.CustomError {
-	snapshots, err := domain.ListAllSnapshots(0)
+	definitions, err := ExportSnapshotDefinitions(domain)
 	if err != nil {
-		return &ce.CustomError{Title: "Unable to list snapshots", Message: err.Error()}
+		return &ce.CustomError{Title: "Unable to export snapshot XML", Message: err.Error()}
 	}
-	defer func() {
-		for i := range snapshots {
-			snapshots[i].Free()
-		}
-	}()
-
-	var snaps []SnapshotXMLstruct
-	xmlByName := make(map[string]string, len(snapshots))
-	for i := range snapshots {
-		data, err := snapshots[i].GetXMLDesc(0)
-		if err != nil {
-			return &ce.CustomError{Title: "Cannot dump snapshot XML", Message: err.Error()}
-		}
-		var info SnapshotXMLstruct
-		if err = xml.Unmarshal([]byte(data), &info); err != nil {
-			return &ce.CustomError{Title: "Error unmarshalling snapshot XML", Message: err.Error()}
-		}
-		info.CurrentSnapshot, _ = snapshots[i].IsCurrent(0)
-		snaps = append(snaps, info)
-		xmlByName[info.SnapshotName] = data
+	ordered, err := OrderSnapshotDefinitions(definitions)
+	if err != nil {
+		return &ce.CustomError{Title: "Invalid snapshot hierarchy", Message: err.Error()}
 	}
-
-	roots := buildSnapshotForest(snaps)
-	var ordered []*snapTreeNode
-	var walk func([]*snapTreeNode)
-	walk = func(nodes []*snapTreeNode) {
-		for _, node := range nodes {
-			ordered = append(ordered, node)
-			walk(node.children)
-		}
-	}
-	walk(roots)
 
 	if directory != "" {
 		if err := os.MkdirAll(directory, 0755); err != nil {
 			return &ce.CustomError{Title: "Cannot create snapshot XML directory", Message: err.Error()}
 		}
-		for i, node := range ordered {
-			filename := filepath.Join(directory, fmt.Sprintf("%03d-%s.xml", i+1, safeSnapshotFilename(node.name)))
-			if err := os.WriteFile(filename, []byte(xmlByName[node.name]), 0644); err != nil {
+		for i, definition := range ordered {
+			filename := filepath.Join(directory, fmt.Sprintf("%03d-%s.xml", i+1, safeSnapshotFilename(definition.Name)))
+			if err := os.WriteFile(filename, []byte(definition.XML), 0644); err != nil {
 				return &ce.CustomError{Title: "Cannot write snapshot XML file " + filename, Message: err.Error()}
 			}
-			fmt.Println(hftx.EnabledSign("Snapshot " + hftx.Gold(node.name) + " XML dumped to " + hftx.Gold(filename)))
+			fmt.Println(hftx.EnabledSign("Snapshot " + hftx.Gold(definition.Name) + " XML dumped to " + hftx.Gold(filename)))
 		}
 		return nil
 	}
 
-	for _, node := range ordered {
-		fmt.Printf("<!-- Snapshot: %s -->\n%s\n\n", node.name, xmlByName[node.name])
+	for _, definition := range ordered {
+		fmt.Printf("<!-- Snapshot: %s -->\\n%s\\n\\n", definition.Name, definition.XML)
 	}
 	return nil
 }

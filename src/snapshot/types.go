@@ -26,6 +26,15 @@ type SnapshotXMLstruct struct {
 	CurrentSnapshot bool
 }
 
+// SnapshotDefinition contains a snapshot's XML and the metadata needed to
+// preserve its hierarchy and current designation during export/import.
+type SnapshotDefinition struct {
+	Name    string
+	Parent  string
+	XML     string
+	Current bool
+}
+
 // domainSnapshotCreate : minimal XML payload accepted by Domain.CreateSnapshotXML()
 type domainSnapshotCreate struct {
 	XMLName     xml.Name `xml:"domainsnapshot"`
