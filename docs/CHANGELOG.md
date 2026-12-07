@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-## 1.5.1    2026.12.03
+## 1.6.0 - 2026.12.07
+
+### Added
+
+- `vm migrate` : performs an offline VM migration
+
+
+## 1.5.1 - 2026.12.03
 
 ### Changed
 

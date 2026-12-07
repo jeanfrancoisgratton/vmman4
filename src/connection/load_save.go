@@ -7,6 +7,7 @@ package connection
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,4 +47,40 @@ func (ct *ConnectionType) LoadConnectionInfo() *ce.CustomError {
 	}
 
 	return nil
+}
+
+// LoadConnectionInfoByName loads a saved hypervisor connection without
+// modifying the process-wide connection selection.
+func LoadConnectionInfoByName(name string) (ConnectionType, error) {
+	if name == "" || filepath.Base(name) != name || strings.ContainsAny(name, `/\\`) {
+		return ConnectionType{}, fmt.Errorf("invalid connection name %q", name)
+	}
+	filename := filepath.Join(os.Getenv("HOME"), ".config", "JFG", "vmman4", name+".json")
+	data, err := os.ReadFile(filename)
+	if err != nil {
+		return ConnectionType{}, err
+	}
+	var ct ConnectionType
+	if err := json.Unmarshal(data, &ct); err != nil {
+		return ConnectionType{}, err
+	}
+	if ct.Name == "" {
+		ct.Name = name
+	}
+	return ct, nil
+}
+
+// ConnectionURI returns the libvirt URI for a saved connection.
+func ConnectionURI(name string) (string, error) {
+	ct, err := LoadConnectionInfoByName(name)
+	if err != nil {
+		return "", err
+	}
+	if strings.EqualFold(ct.Name, "localhost") || strings.EqualFold(name, "localhost") {
+		return "qemu:///system", nil
+	}
+	if ct.User == "" || ct.Host == "" {
+		return "", fmt.Errorf("connection %q must define both user and host", name)
+	}
+	return "qemu+ssh://" + ct.User + "@" + ct.Host + "/system", nil
 }

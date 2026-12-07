@@ -21,7 +21,7 @@ var vmCmd = &cobra.Command{
 	Long:    `Commands to manage the VMs`,
 	Example: "vmman vm list",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | migrate | stop[all] | start[all] | reset[all] | remove ]"))
+		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | stop[all] | start[all] | reset[all] | remove | migrate ]"))
 		fmt.Println(hftx.ScrollSign("other available commands: vm [console | rename setvmem | setvcpus | dumpxml create | provision ]"))
 	},
 }
@@ -246,6 +246,29 @@ JSON file -- see ~/.config/JFG/vmman4/env-sample.json for a baseline; pass
 	},
 }
 
+var vmMigrateCmd = &cobra.Command{
+	Use:     "migrate <DEST_CONNECTION> <SRC_VM> [DEST_POOL|-] [DEST_VM]",
+	Example: "vmman vm migrate oslo web01\nvmman vm migrate oslo web01 fastpool web01-new",
+	Short:   "Move a VM to another hypervisor (offline)",
+	Long: `Shuts down the source VM, copies its qcow2 disk images byte-for-byte,
+defines the VM on the destination hypervisor, and recreates its internal
+snapshot metadata. The source VM and disks are removed only after the
+destination definition and snapshots have been verified.`,
+	Args: cobra.RangeArgs(2, 4),
+	Run: func(cmd *cobra.Command, args []string) {
+		destPool, destVM := "", ""
+		if len(args) >= 3 && args[2] != "-" {
+			destPool = args[2]
+		}
+		if len(args) == 4 {
+			destVM = args[3]
+		}
+		if err := vm.MigrateVM(args[0], args[1], destPool, destVM); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
 var vmRemoveCmd = &cobra.Command{
 	Use:     "rm <VM...>",
 	Aliases: []string{"remove", "destroy", "delete"},
@@ -260,27 +283,10 @@ var vmRemoveCmd = &cobra.Command{
 	},
 }
 
-var vmMigrateCmd = &cobra.Command{
-	Use: "migrate",
-	//Aliases: []string{"remove", "destroy", "delete"},
-	Example: "vmman vm migrate <TARGET_CONNECTION> <VM> [NEW_VM_NAME]",
-	Short:   "Migrate VM to the hypervisor defined by TARGET_CONNECTION; the newly-migrated VM can be renamed NEW_VM_NAME if that param is set",
-	Args:    cobra.MinimumNArgs(2),
-	Run: func(cmd *cobra.Command, args []string) {
-		newVmName := ""
-		if len(args) > 2 {
-			newVmName = args[2]
-		}
-		if err := vm.MigrateVM(args[0], args[1], newVmName); err != nil {
-			fmt.Println(err.Error())
-		}
-	},
-}
-
 func init() {
-	rootCmd.AddCommand(vmCmd, vmLsCmd, vmMigrateCmd, vmStartCmd, vmStopCmd)
+	rootCmd.AddCommand(vmCmd, vmLsCmd, vmStartCmd, vmStopCmd)
 	vmCmd.AddCommand(vmLsCmd, vmInfoCmd, vmCreateCmd, vmProvisionCmd, vmStartCmd, vmStartAllCmd, vmStopCmd, vmStopAllCmd, vmResetCmd,
-		vmResetAllCmd, vmConsoleCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd)
+		vmResetAllCmd, vmConsoleCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd, vmMigrateCmd)
 
 	vmConsoleCmd.Flags().BoolVarP(&vm.ForceConsoleConnection, "force", "f", false, "Force previous session logout")
 	vmRemoveCmd.Flags().BoolVarP(&vm.KeepStorage, "keep", "k", false, "Keep VM disk after removal")
