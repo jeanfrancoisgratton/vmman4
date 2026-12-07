@@ -54,10 +54,17 @@ func ListStoragePools() ([]StoragePoolInfo, *ce.CustomError) {
 		}
 
 		uuid, _ := p.GetUUIDString()
-		pinfo := StoragePoolInfo{Name: name, UUID: uuid}
+		pinfo := StoragePoolInfo{Name: name, UUID: uuid, Type: shared.PoolType(&p)}
 
 		if poolInfo, err := p.GetInfo(); err == nil {
 			pinfo.State = shared.PoolStateString(poolInfo.State)
+			// For directory pools, libvirt reports filesystem availability for
+			// the filesystem containing the pool target. This is the useful
+			// capacity figure for migration pre-flight checks.
+			if pinfo.Type == "dir" && poolInfo.State == libvirt.STORAGE_POOL_RUNNING {
+				pinfo.AvailableBytes = poolInfo.Available
+				pinfo.AvailableSpaceKnown = true
+			}
 		}
 
 		pinfo.TargetPath = shared.PoolTargetPath(&p)
@@ -92,7 +99,7 @@ func ListStoragePools() ([]StoragePoolInfo, *ce.CustomError) {
 func displayPoolList(result []StoragePoolInfo) *ce.CustomError {
 	t := table.NewWriter()
 	t.SetOutputMirror(os.Stdout)
-	t.AppendHeader(table.Row{"Pool name", "UUID", "# volumes", "Pool path", "Pool state", "Pool size (GB)"})
+	t.AppendHeader(table.Row{"Pool name", "UUID", "# volumes", "Pool path", "Pool state", "Pool size (GB)", "Free space (GB)"})
 
 	for _, p := range result {
 		var vSizes string
@@ -106,7 +113,16 @@ func displayPoolList(result []StoragePoolInfo) *ce.CustomError {
 			vSizes = hf.SI(convertedSize) + " GB"
 		}
 
-		t.AppendRow([]any{p.Name, p.UUID, len(p.Volumes), p.TargetPath, p.State, vSizes})
+		freeSpace := "n/a"
+		if p.AvailableSpaceKnown {
+			if convertedSize, e := hf.BytesToUnit(p.AvailableBytes, 'g', 3); e != nil {
+				return &ce.CustomError{Title: "Unable to convert available storage units", Message: e.Error()}
+			} else {
+				freeSpace = hf.SI(convertedSize) + " GB"
+			}
+		}
+
+		t.AppendRow([]any{p.Name, p.UUID, len(p.Volumes), p.TargetPath, p.State, vSizes, freeSpace})
 	}
 	t.SortBy([]table.SortBy{
 		{Name: "Pool name", Mode: table.Asc},

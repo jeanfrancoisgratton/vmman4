@@ -13,9 +13,12 @@ var KeepPoolStorage bool
 
 // StoragePoolInfo describes a single libvirt storage pool.
 type StoragePoolInfo struct {
-	Name       string
-	UUID       string
-	State      string // "running", "inactive", …
-	TargetPath string // mount point / directory (empty for network pools)
-	Volumes    []volume.VolumeInfo
+	Name                string
+	UUID                string
+	Type                string // libvirt storage backend type (dir, fs, logical, …)
+	State               string // "running", "inactive", …
+	TargetPath          string // mount point / directory (empty for network pools)
+	AvailableBytes      uint64 // filesystem space available to a directory-backed pool
+	AvailableSpaceKnown bool   // distinguishes unavailable data from a genuinely empty filesystem
+	Volumes             []volume.VolumeInfo
 }

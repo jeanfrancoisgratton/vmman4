@@ -32,6 +32,7 @@ func PoolStateString(state libvirt.StoragePoolState) string {
 
 type poolXML struct {
 	XMLName xml.Name      `xml:"pool"`
+	Type    string        `xml:"type,attr"`
 	Target  poolTargetXML `xml:"target"`
 }
 
@@ -53,4 +54,18 @@ func PoolTargetPath(pool *libvirt.StoragePool) string {
 		return ""
 	}
 	return px.Target.Path
+}
+
+// PoolType returns the storage backend type (dir, fs, logical, …), or an
+// empty string when the pool XML cannot be read or parsed.
+func PoolType(pool *libvirt.StoragePool) string {
+	xmlDesc, err := pool.GetXMLDesc(0)
+	if err != nil {
+		return ""
+	}
+	var px poolXML
+	if xml.Unmarshal([]byte(xmlDesc), &px) != nil {
+		return ""
+	}
+	return px.Type
 }

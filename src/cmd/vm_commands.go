@@ -21,7 +21,7 @@ var vmCmd = &cobra.Command{
 	Long:    `Commands to manage the VMs`,
 	Example: "vmman vm list",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | stop[all] | start[all] | reset[all] | remove ]"))
+		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | migrate | stop[all] | start[all] | reset[all] | remove ]"))
 		fmt.Println(hftx.ScrollSign("other available commands: vm [console | rename setvmem | setvcpus | dumpxml create | provision ]"))
 	},
 }
@@ -260,8 +260,25 @@ var vmRemoveCmd = &cobra.Command{
 	},
 }
 
+var vmMigrateCmd = &cobra.Command{
+	Use: "migrate",
+	//Aliases: []string{"remove", "destroy", "delete"},
+	Example: "vmman vm migrate <TARGET_CONNECTION> <VM> [NEW_VM_NAME]",
+	Short:   "Migrate VM to the hypervisor defined by TARGET_CONNECTION; the newly-migrated VM can be renamed NEW_VM_NAME if that param is set",
+	Args:    cobra.MinimumNArgs(2),
+	Run: func(cmd *cobra.Command, args []string) {
+		newVmName := ""
+		if len(args) > 2 {
+			newVmName = args[2]
+		}
+		if err := vm.MigrateVM(args[0], args[1], newVmName); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
 func init() {
-	rootCmd.AddCommand(vmCmd, vmLsCmd, vmStartCmd, vmStopCmd)
+	rootCmd.AddCommand(vmCmd, vmLsCmd, vmMigrateCmd, vmStartCmd, vmStopCmd)
 	vmCmd.AddCommand(vmLsCmd, vmInfoCmd, vmCreateCmd, vmProvisionCmd, vmStartCmd, vmStartAllCmd, vmStopCmd, vmStopAllCmd, vmResetCmd,
 		vmResetAllCmd, vmConsoleCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd)
 
