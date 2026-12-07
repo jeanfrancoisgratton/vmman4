@@ -61,6 +61,12 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.0-1
+- feature: Completed vm migrate
+- housekeeping: version bump
+- prepping work on Migrate(), added extra storage information fields
+- chore: update changelog for 1.5.1-1
+
 * Thu Dec 03 2026 Binary package builder <builder@famillegratton.net> 1.5.1-1
 - Fixed issue when importing a snapshot from an XML file (wrong creation flag was used)
 - chore: update changelog for 1.5.0-1
