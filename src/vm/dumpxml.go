@@ -20,6 +20,12 @@ import (
 // libvirt call: https://pkg.go.dev/libvirt.org/go/libvirt#Domain.GetXMLDesc
 // TODO: more robust error handling here...
 
+// GetMigratableDomainXML returns the inactive, secure, migratable XML
+// description for an already-resolved domain. It does not change VM state.
+func GetMigratableDomainXML(domain *libvirt.Domain) (string, error) {
+	return domain.GetXMLDesc(libvirt.DOMAIN_XML_SECURE | libvirt.DOMAIN_XML_INACTIVE | libvirt.DOMAIN_XML_MIGRATABLE)
+}
+
 func DumpVmXML(vmname string, xmlfile string) *ce.CustomError {
 	var conn *libvirt.Connect
 	var err *ce.CustomError
@@ -44,7 +50,10 @@ func DumpVmXML(vmname string, xmlfile string) *ce.CustomError {
 
 	// Shut the VM down, if active
 	shared.Wait4Shutdown(domain, vmname)
-	data, _ := domain.GetXMLDesc(libvirt.DOMAIN_XML_SECURE | libvirt.DOMAIN_XML_INACTIVE | libvirt.DOMAIN_XML_MIGRATABLE)
+	data, e := GetMigratableDomainXML(domain)
+	if e != nil {
+		return &ce.CustomError{Title: "Unable to dump VM XML", Message: e.Error()}
+	}
 
 	file, e := os.Create(xmlfile)
 	if e != nil {

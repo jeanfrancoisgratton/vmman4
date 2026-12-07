@@ -191,3 +191,10 @@ func termWidth() int {
 	}
 	return w
 }
+
+// simple helper wrapper around hftx.InProgressSign() ; really dumb
+func migrationProgress(format string, args ...any) {
+	if !shared.QuietOutput {
+		fmt.Printf(hftx.InProgressSign(format)+"\n", args...)
+	}
+}
