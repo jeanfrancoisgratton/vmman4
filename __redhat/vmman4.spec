@@ -61,6 +61,9 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.1-1
+- enhancement: more verbose output in vm migrate
+
 * Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.0-1
 - feature: Completed vm migrate
 - housekeeping: version bump
