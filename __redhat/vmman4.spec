@@ -61,6 +61,10 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.2-2
+- bug: the vm was removed (but not its storage) even with the -f flag set
+- chore: update changelog for 1.6.2-1
+
 * Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.2-1
 - chore: doc update
 - feature: added a -k flag when migrating a VM so we can preserve the source VM
