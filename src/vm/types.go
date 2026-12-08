@@ -11,6 +11,7 @@ var ForceConsoleConnection = false
 var KeepStorage = false
 var SampleMode = false
 var KillVM = false
+var KeepSourceVM = false
 
 type vmInfo struct {
 	viId              uint
@@ -32,7 +33,6 @@ type vmInfo struct {
 }
 
 // Data types used in vm migration:
-
 type migrationDomainXML struct {
 	Name string `xml:"name"`
 	OS   struct {

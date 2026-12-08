@@ -338,6 +338,10 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	// Stage 8: storage cleanup is deliberately last. A cleanup failure
 	// leaves the destination usable and is reported without rolling it back.
 	migrationProgress("[8/8] Removing source disk volumes...")
+	if KeepSourceVM { // we wish to keep the migrated vm in place, on the source hypervisor
+		fmt.Println(hftx.TipSign("The -k (--keepsource) flag was set, we keep the source VM"))
+		return nil
+	}
 	var cleanupErrors []string
 	for i := range disks {
 		if disks[i].sourceVol != nil {

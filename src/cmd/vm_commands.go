@@ -296,4 +296,5 @@ func init() {
 	vmResetCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
 	vmResetAllCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
 	vmProvisionCmd.Flags().StringVarP(&vm.EnvFile, "environment", "E", "", "Environment file (default: ~/.config/JFG/vmman4/env.json)")
+	vmMigrateCmd.Flags().BoolVarP(&vm.KeepSourceVM, "keepsource", "k", false, "Keep the migrated source VM on the hypervisor; do not erase")
 }
