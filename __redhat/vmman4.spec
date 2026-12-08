@@ -61,6 +61,14 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.2-1
+- chore: doc update
+- feature: added a -k flag when migrating a VM so we can preserve the source VM
+- Merge branch 'main' into develop
+- chore: update changelog for 1.6.1-1
+- Merge remote-tracking branch 'refs/remotes/origin/develop' into develop
+- chore: update changelog for 1.6.0-1
+
 * Mon Dec 07 2026 Binary package builder <builder@famillegratton.net> 1.6.1-1
 - enhancement: more verbose output in vm migrate
 
