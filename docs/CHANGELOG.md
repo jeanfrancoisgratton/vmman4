@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased 
 (*none*)
 
+
+## 1.6.2 - 2026.12.07
+
+### Added
+
+- `-k | --keepsource` flag so we can preserve the source VM. This, somehow it had been overlooked.
+
+
 ## 1.6.1 - 2026.12.07
 
 ### Added
