@@ -328,6 +328,7 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 
 	migrationProgress("  Destination verification passed: %d snapshot(s); current=%q.", len(destinationSnapshotNames), destinationCurrent)
 	// Stage 7: the destination is now verified; remove the source definition. <== IF THE -k FLAG IS UNSET
+	// if -k is set, stages 7 and 8 will be skipped
 	migrationProgress("[7/8] Removing the source VM definition...")
 	if KeepSourceVM { // we wish to keep the migrated vm in place, on the source hypervisor
 		fmt.Println(hftx.TipSign("The -k (--keepsource) flag was set, we will not clean anything up"))
