@@ -327,7 +327,25 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	}
 
 	migrationProgress("  Destination verification passed: %d snapshot(s); current=%q.", len(destinationSnapshotNames), destinationCurrent)
-	// Stage 7: the destination is now verified; remove the source definition.
+
+	// The destination is now fully created and verified. With -k, this is
+	// the commit point: retain both copies and bypass the deferred rollback,
+	// which would otherwise delete the destination volumes on return.
+	if KeepSourceVM {
+		migrationCommitted = true
+		for i := range disks {
+			if disks[i].destVol != nil {
+				_ = disks[i].destVol.Free()
+				disks[i].destVol = nil
+			}
+		}
+		if !shared.QuietOutput {
+			fmt.Println(hftx.TipSign("The -k (--keepsource) flag was set: source VM and storage were retained; destination VM and storage were also retained."))
+		}
+		return nil
+	}
+
+	// Stage 7: remove the source definition only after destination verification.
 	migrationProgress("[7/8] Removing the source VM definition...")
 	if err := srcDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA); err != nil {
 		_ = destDomain.UndefineFlags(libvirt.DOMAIN_UNDEFINE_SNAPSHOTS_METADATA)
@@ -338,10 +356,6 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 	// Stage 8: storage cleanup is deliberately last. A cleanup failure
 	// leaves the destination usable and is reported without rolling it back.
 	migrationProgress("[8/8] Removing source disk volumes...")
-	if KeepSourceVM { // we wish to keep the migrated vm in place, on the source hypervisor
-		fmt.Println(hftx.TipSign("The -k (--keepsource) flag was set, we keep the source VM"))
-		return nil
-	}
 	var cleanupErrors []string
 	for i := range disks {
 		if disks[i].sourceVol != nil {
