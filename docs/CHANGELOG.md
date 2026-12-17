@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased 
 (*none*)
 
+## 1.6.3 - 2026.12.17
+
+### Changed
+
+- Prettified the output : made it easier to read in many situations; trivial changes, no real functional changes there
+- `vmman env create` will not allow to name a connection file `env.json` or `clusters.json` anymore as those are reserved filenames
 
 ## 1.6.2 - 2026.12.07
 
