@@ -61,6 +61,11 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Thu Dec 17 2026 Binary package builder <builder@famillegratton.net> 1.7.0-1
+- feature: added pause/unpause VM
+- chore: CHANGELOG update (forgotten in the last commits)
+- chore: update changelog for 1.6.3-1
+
 * Thu Dec 17 2026 Binary package builder <builder@famillegratton.net> 1.6.3-1
 - Completed prettication of output
 - prettifying output
