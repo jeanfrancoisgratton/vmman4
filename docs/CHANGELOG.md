@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased 
 (*none*)
 
+## 1.7.0 - 2026.12.17
+
+### Added
+
+- `vm pause VM1 [VM2..VMn]` / `vm unpause VM1 [VM2..VMn]` : VMs can now be paused. CPU usage is frozen, but the memory stays allocated; a paused VM has to be unpaused before being stopped
+
+
 ## 1.6.3 - 2026.12.17
 
 ### Changed

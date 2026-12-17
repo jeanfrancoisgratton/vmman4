@@ -1,7 +1,7 @@
 - [x] `vmman vm provision $VM $IP fedora2` breaks (see note1)`<br> 
 - [x] `vmman vm provision $VM $IP opensuse2` breaks (see note2)<br>
 - [ ] inconsistent colored output in `vmmman vm provision`
-
+- [ ]`vm migrate` not renaming the target disk if the TARGET_VM name is different from SOURCE_VM name
 ___
 
 Note 1 : 

@@ -21,7 +21,7 @@ var vmCmd = &cobra.Command{
 	Long:    `Commands to manage the VMs`,
 	Example: "vmman vm list",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | stop[all] | start[all] | reset[all] | remove | migrate ]"))
+		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | stop[all] | start[all] | reset[all] | pause | unpause | remove | migrate ]"))
 		fmt.Println(hftx.ScrollSign("other available commands: vm [console | rename setvmem | setvcpus | dumpxml create | provision ]"))
 	},
 }
@@ -120,6 +120,33 @@ var vmResetAllCmd = &cobra.Command{
 	Short:   "Stop/Start all VMs at once",
 	Run: func(cmd *cobra.Command, args []string) {
 		if err := vm.ResetAllVMs(); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
+var vmPauseCmd = &cobra.Command{
+	Use:     "pause <VM...>",
+	Aliases: []string{"suspend"},
+	Example: "vmman vm pause myvm\nvmman vm pause myvm1 myvm2",
+	Short:   "Pause one or many running VMs",
+	Long:    `Freezes the VM's vCPUs. Its memory stays allocated on the hypervisor; use 'vm unpause' to resume it.`,
+	Args:    cobra.MinimumNArgs(1),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := vm.PauseVM(args); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
+var vmUnpauseCmd = &cobra.Command{
+	Use:     "unpause <VM...>",
+	Aliases: []string{"resume"},
+	Example: "vmman vm unpause myvm\nvmman vm unpause myvm1 myvm2",
+	Short:   "Unpause one or many paused VMs",
+	Args:    cobra.MinimumNArgs(1),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := vm.UnpauseVM(args); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -286,7 +313,8 @@ var vmRemoveCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(vmCmd, vmLsCmd, vmStartCmd, vmStopCmd)
 	vmCmd.AddCommand(vmLsCmd, vmInfoCmd, vmCreateCmd, vmProvisionCmd, vmStartCmd, vmStartAllCmd, vmStopCmd, vmStopAllCmd, vmResetCmd,
-		vmResetAllCmd, vmConsoleCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd, vmMigrateCmd)
+		vmResetAllCmd, vmConsoleCmd,
+		vmPauseCmd, vmUnpauseCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd, vmMigrateCmd)
 
 	vmConsoleCmd.Flags().BoolVarP(&vm.ForceConsoleConnection, "force", "f", false, "Force previous session logout")
 	vmRemoveCmd.Flags().BoolVarP(&vm.KeepStorage, "keep", "k", false, "Keep VM disk after removal")

@@ -4,7 +4,7 @@ ___
 A CLI tool to manage a libvirtd-based KVM/QEMU hypervisor (local or remote, over SSH) and the virtual machines it hosts.
 
 Today, from the command line, you can:
-- create, list, start/stop/reset, rename, resize (CPU/memory), and remove VMs
+- create, list, start/stop/reset, pause/unpause, rename, resize (CPU/memory), and remove VMs
 - define a VM from a JSON spec, or clone-provision one from a template with QEMU guest agent networking
 - open a console session on a VM
 - create, list, revert, and remove VM snapshots
@@ -200,6 +200,8 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `stopall` | | Stop all VMs at once |
 | `reset VM...` | `reboot` | Reset (stop, then start) one or many VMs |
 | `resetall` | `rebootall` | Reset all VMs at once |
+| `pause VM...` | `suspend` | Pause one or many running VMs: vCPUs are frozen, memory stays allocated on the hypervisor |
+| `unpause VM...` | `resume` | Resume one or many paused VMs where they left off |
 | `console VM` | | Open a console session on a VM (`-f`/`--force` to kick out a previous session) |
 | `rename OLD NEW` | | Rename a VM. The VM's underlying disk keeps its old name; any existing snapshots must be removed first |
 | `setmem VM MIN [MAX]` | | Set a VM's memory in MiB (overcommit is warned about, not blocked) |
