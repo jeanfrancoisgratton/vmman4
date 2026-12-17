@@ -89,19 +89,31 @@ func ListVMs() *ce.CustomError {
 
 	// SetRowPainter overrides Row/RowAlternate only when it returns non-nil.
 	// Returning nil falls back to the style's alternating colours.
-	t.SetRowPainter(func(row table.Row) text.Colors {
-		switch row[2] {
-		case "Running":
-			return text.Colors{text.FgHiGreen}
-		case "Crashed":
-			return text.Colors{text.FgHiRed}
-		case "Blocked", "Suspended", "Paused":
-			return text.Colors{text.FgHiYellow}
-		}
-		return nil
-	})
+	t.SetRowPainter(table.RowPainterWithAttributes(
+		func(row table.Row, attr table.RowAttributes) text.Colors {
+			fg := text.Fg256Color(0)
+
+			// Alternating backgrounds
+			bg := text.Bg256Color(252)
+			if attr.NumberSorted%2 == 0 {
+				bg = text.Bg256Color(254)
+			}
+			// VM state foreground
+			switch row[2] {
+			case "Running":
+				fg = text.Fg256Color(28)
+			case "Crashed":
+				fg = text.Fg256Color(124)
+			case "Blocked", "Suspended", "Paused":
+				fg = text.Fg256Color(58)
+			}
+
+			return text.Colors{fg, bg}
+		},
+	))
 
 	t.Render()
+	fmt.Println()
 	return nil
 }
 

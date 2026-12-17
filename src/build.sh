@@ -76,14 +76,14 @@ fi
 
 # set -eu (above) fast-fails on either of these; go test exits 0 for packages
 # with no test files and only fails on an actual test failure.
-CGO_ENABLED=1 go vet -tags libvirt_dlopen ./...
-CGO_ENABLED=1 go test -tags libvirt_dlopen ./...
+go vet ./...
+go test ./...
 
 SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
-VMMAN4VER="$(sed -n 's/.*"versionnumber": *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/../vmman4.json")"
+TOOLVERSION="$(sed -n 's/.*"versionnumber": *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/../vmman4.json")"
 BUILDDATE="$(date +%Y.%m.%d)"
 
-CGO_ENABLED=1 go build -tags libvirt_dlopen -trimpath -ldflags="-s -w -buildid= -X vmman4/cmd.buildVersion=$VMMAN4VER -X vmman4/cmd.buildDate=$BUILDDATE" -o "$BUILD_OUTPATH"   .
+CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -buildid= -X vmman4/cmd.buildVersion=$TOOLVERSION -X vmman4/cmd.buildDate=$BUILDDATE" -o "$BUILD_OUTPATH"   .
 
 # Optional completion hook (only if your binary supports it)
  if [ "$COMPLETION" = "true" ]; then
