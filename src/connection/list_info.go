@@ -52,16 +52,22 @@ func ListConnections() *ce.CustomError {
 	t.AppendHeader(table.Row{"Environment file", "File size", "Modification time"})
 
 	for _, fi := range finfo {
-		t.AppendRow([]interface{}{hftx.Green(fi.Name()), hftx.Green(hf.SI(uint64(fi.Size()))),
-			hftx.Green(fmt.Sprintf("%v", fi.ModTime().Format("2006/01/02 15:04:05")))})
+		if fi.Name() != "env.json" && fi.Name() != "clusters.json" {
+			t.AppendRow([]any{fi.Name(), hf.SI(uint64(fi.Size())),
+				fmt.Sprintf("%v", fi.ModTime().Format("2006/01/02 15:04:05"))})
+		}
 	}
 	t.SortBy([]table.SortBy{
 		{Name: "Environment file", Mode: table.Asc},
 		{Name: "File size", Mode: table.Asc},
 	})
-	t.SetStyle(table.StyleBold)
+	t.SetStyle(table.StyleColoredBlackOnYellowWhite)
+	t.Style().Color.Header = text.Colors{text.FgHiWhite, text.Bg256Color(19)}
 	t.Style().Format.Header = text.FormatDefault
+	t.Style().Size.WidthMax = shared.TermWidth()
+
 	t.Render()
+	fmt.Println()
 
 	return nil
 }

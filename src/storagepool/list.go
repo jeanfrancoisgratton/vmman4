@@ -5,6 +5,7 @@
 package storagepool
 
 import (
+	"fmt"
 	"os"
 
 	"vmman4/connection"
@@ -132,7 +133,23 @@ func displayPoolList(result []StoragePoolInfo) *ce.CustomError {
 	t.Style().Color.Header = text.Colors{text.FgHiWhite, text.Bg256Color(94)}
 	t.Style().Format.Header = text.FormatDefault
 
+	t.SetRowPainter(table.RowPainterWithAttributes(
+		func(row table.Row, attr table.RowAttributes) text.Colors {
+			fg := text.Fg256Color(0)
+			// Alternating backgrounds
+			bg := text.Bg256Color(252)
+			if attr.NumberSorted%2 == 0 {
+				bg = text.Bg256Color(254)
+			}
+
+			if row[4] == "running" {
+				fg = text.Fg256Color(28)
+			}
+			return text.Colors{fg, bg}
+		},
+	))
 	t.Render()
+	fmt.Println()
 
 	return nil
 }

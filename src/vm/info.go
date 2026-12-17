@@ -18,6 +18,7 @@ import (
 
 	ce "github.com/jeanfrancoisgratton/customError/v3"
 	hf "github.com/jeanfrancoisgratton/helperFunctions/v5"
+	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
 	"libvirt.org/go/libvirt"
 )
 
@@ -107,35 +108,36 @@ func VmInfo(vmname string) *ce.CustomError {
 	}
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
-	fmt.Fprintf(w, "Hypervisor:\t%s\n", shared.ConnectURI)
-	fmt.Fprintf(w, "Domain ID:\t%d\n", domID)
-	fmt.Fprintf(w, "VM name:\t%s\n", vmname)
-	fmt.Fprintf(w, "UUID:\t%s\n", uuid)
-	fmt.Fprintf(w, "State:\t%s\n", state)
-	fmt.Fprintf(w, "Persistent:\t%t\n", persistent)
-	fmt.Fprintf(w, "Autostart:\t%t\n", autostart)
-	fmt.Fprintf(w, "Min memory (GB):\t%s\n", minMem)
-	fmt.Fprintf(w, "Max memory (GB):\t%s\n", maxMem)
-	fmt.Fprintf(w, "vCPUs:\t%d\n", specs.NrVirtCpu)
-	fmt.Fprintf(w, "Snapshots:\t%d\n", numsnap)
-	fmt.Fprintf(w, "Current snapshot:\t%s\n", currentSnapshot)
-	fmt.Fprintf(w, "Storage pool:\t%s\n", poolDisplay)
-	fmt.Fprintf(w, "# disks:\t%d\n", storageInfo.DiskCount)
+	fmt.Fprintf(w, "Hypervisor:\t%s\n", hftx.Blue(shared.ConnectURI))
+	fmt.Fprintf(w, "Domain ID:\t%s\n", hftx.Blue(fmt.Sprintf("%d", domID)))
+	fmt.Fprintf(w, "VM name:\t%s\n", hftx.Blue(vmname))
+	fmt.Fprintf(w, "UUID:\t%s\n", hftx.Blue(uuid))
+	fmt.Fprintf(w, "State:\t%s\n", hftx.Blue(state))
+	fmt.Fprintf(w, "Persistent:\t%s\n", hftx.Blue(fmt.Sprintf("%t", persistent)))
+	fmt.Fprintf(w, "Autostart:\t%s\n", hftx.Blue(fmt.Sprintf("%t", autostart)))
+	fmt.Fprintf(w, "Min memory (GB):\t%s\n", hftx.Blue(minMem))
+	fmt.Fprintf(w, "Max memory (GB):\t%s\n", hftx.Blue(maxMem))
+	fmt.Fprintf(w, "vCPUs:\t%s\n", hftx.Blue(fmt.Sprintf("%d", specs.NrVirtCpu)))
+	fmt.Fprintf(w, "Snapshots:\t%s\n", hftx.Blue(fmt.Sprintf("%d", numsnap)))
+	fmt.Fprintf(w, "Current snapshot:\t%s\n", hftx.Blue(currentSnapshot))
+	fmt.Fprintf(w, "Storage pool:\t%s\n", hftx.Blue(poolDisplay))
+	fmt.Fprintf(w, "# disks:\t%s\n", hftx.Blue(fmt.Sprintf("%d", storageInfo.DiskCount)))
 	for _, d := range storageInfo.Disks {
 		sz, serr := hf.BytesToUnit(d.SizeBytes, 'g', 2)
 		if serr != nil {
 			return &ce.CustomError{Title: "VmInfo: unable to convert disk size units", Message: serr.Error()}
 		}
-		fmt.Fprintf(w, "  disk %s (%s):\t%s GB\n", d.Device, d.Type, sz)
+		fmt.Fprintf(w, "  disk %s (type = %s):\t%s\n", hftx.Blue(d.Device), hftx.Blue(d.Type), hftx.Blue(sz+" GB"))
 	}
 	totalSize, serr := hf.BytesToUnit(totalDiskBytes, 'g', 2)
 	if serr != nil {
 		return &ce.CustomError{Title: "VmInfo: unable to convert disk size units", Message: serr.Error()}
 	}
-	fmt.Fprintf(w, "  TOTAL:\t%s GB\n", totalSize)
-	fmt.Fprintf(w, "Interface:\t%s\n", valueOrNA(ifName))
-	fmt.Fprintf(w, "IP address:\t%s\n", valueOrNA(ipAddr))
+	fmt.Fprintf(w, "  TOTAL:\t%s\n", hftx.Blue(totalSize+" GB"))
+	fmt.Fprintf(w, "Interface:\t%s\n", hftx.Blue(valueOrNA(ifName)))
+	fmt.Fprintf(w, "IP address:\t%s\n", hftx.Blue(valueOrNA(ipAddr)))
 	w.Flush()
+	fmt.Println()
 
 	return nil
 }

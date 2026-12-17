@@ -7,7 +7,6 @@ package vm
 
 import (
 	"fmt"
-	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -18,7 +17,6 @@ import (
 
 	ce "github.com/jeanfrancoisgratton/customError/v3"
 	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
-	"golang.org/x/term"
 	"libvirt.org/go/libvirt"
 )
 
@@ -181,15 +179,6 @@ func collectInfo(conn *libvirt.Connect) ([]vmInfo, *ce.CustomError) {
 			viDiskCount: uint(storageInfo.DiskCount), viDiskTotalSize: diskTotalSize})
 	}
 	return vmspec, nil
-}
-
-// termWidth returns the current terminal width, falling back to 80 on error.
-func termWidth() int {
-	w, _, err := term.GetSize(int(os.Stdout.Fd()))
-	if err != nil || w <= 0 {
-		return 80
-	}
-	return w
 }
 
 // simple helper wrapper around hftx.InProgressSign() ; really dumb

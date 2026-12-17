@@ -81,8 +81,8 @@ func ListVMs() *ce.CustomError {
 
 	// Stretch table to terminal width: cap at terminal width; "VM name"
 	// absorbs any leftover space since it's the most variable column.
-	tw := termWidth()
-	t.SetAllowedRowLength(tw)
+	tw := shared.TermWidth()
+	t.Style().Size.WidthMax = tw
 	t.SetColumnConfigs([]table.ColumnConfig{
 		{Name: "VM name", WidthMin: 16, WidthMax: tw / 3},
 	})
@@ -92,7 +92,6 @@ func ListVMs() *ce.CustomError {
 	t.SetRowPainter(table.RowPainterWithAttributes(
 		func(row table.Row, attr table.RowAttributes) text.Colors {
 			fg := text.Fg256Color(0)
-
 			// Alternating backgrounds
 			bg := text.Bg256Color(252)
 			if attr.NumberSorted%2 == 0 {

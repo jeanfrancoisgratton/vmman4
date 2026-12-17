@@ -8,11 +8,13 @@ package shared
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/jeanfrancoisgratton/customError/v3"
 	hftx "github.com/jeanfrancoisgratton/helperFunctions/v5/terminalfx"
+	"golang.org/x/term"
 	"libvirt.org/go/libvirt"
 )
 
@@ -83,4 +85,13 @@ func Wait4Shutdown(vm *libvirt.Domain, vmname string) {
 			}
 		}
 	}
+}
+
+// TermWidth returns the current terminal width, falling back to 80 on error.
+func TermWidth() int {
+	w, _, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || w <= 0 {
+		return 80
+	}
+	return w
 }

@@ -24,7 +24,14 @@ func CreateConnection() *ce.CustomError {
 	ct := ConnectionType{}
 
 	fmt.Println("Please enter a connection name")
+	hftx.WarningSign("You cannot use clusters.json or env.json as filenames, those are reserved")
 	ct.Name = hf.GetStringValFromPrompt("This will be the filename of the connection definition file, located in $HOME/.config/JFG/vmman4/ : ")
+	if !strings.HasSuffix(ct.Name, ".json") {
+		ct.Name += ".json"
+	}
+	if strings.ToLower(ct.Name) == "clusters.json" || strings.ToLower(ct.Name) == "env.json" {
+		return &ce.CustomError{Title: "Connection filename not allowed", Message: "clusters.json and env.json are reserved filenames"}
+	}
 
 	if ConnectionHost == "" {
 		ct.Host = hf.GetStringValFromPrompt("Please enter a host name (leave blank for localhost): ")

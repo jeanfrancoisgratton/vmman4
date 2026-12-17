@@ -86,9 +86,25 @@ func ListVolumes(poolName string) *ce.CustomError {
 		{Name: "Pool", Mode: table.Asc},
 		{Name: "Volume name", Mode: table.Asc},
 	})
-	t.SetStyle(table.StyleRounded)
+	t.SetStyle(table.StyleColoredBlackOnYellowWhite)
+	t.Style().Color.Header = text.Colors{text.FgBlack, text.Bg256Color(227)}
 	t.Style().Format.Header = text.FormatDefault
+
+	// SetRowPainter overrides Row/RowAlternate only when it returns non-nil.
+	// Returning nil falls back to the style's alternating colours.
+	t.SetRowPainter(table.RowPainterWithAttributes(
+		func(row table.Row, attr table.RowAttributes) text.Colors {
+			fg := text.Fg256Color(15)
+			// Alternating backgrounds
+			bg := text.Bg256Color(237)
+			if attr.NumberSorted%2 == 0 {
+				bg = text.Bg256Color(238)
+			}
+			return text.Colors{fg, bg}
+		},
+	))
 	t.Render()
+	fmt.Println()
 
 	return nil
 }
