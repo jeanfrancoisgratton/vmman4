@@ -61,6 +61,10 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Sun Dec 20 2026 Binary package builder <builder@famillegratton.net> 1.7.1-1
+- bug: cluster snaprev executed a cluster snapshot REMOVAL instead of REVERT; fixed
+- chore: update changelog for 1.7.0-1
+
 * Thu Dec 17 2026 Binary package builder <builder@famillegratton.net> 1.7.0-1
 - feature: added pause/unpause VM
 - chore: CHANGELOG update (forgotten in the last commits)
