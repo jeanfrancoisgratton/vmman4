@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased 
 (*none*)
 
+## 1.7.1 - 2026.12.20
+
+### Fixed
+
+- Major bug where `cluster snaprev` executed a snapshot __removal__ instead of a revert
+
+
 ## 1.7.0 - 2026.12.17
 
 ### Added

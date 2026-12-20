@@ -23,6 +23,8 @@ github.com/jeanfrancoisgratton/customError/v3 v3.1.1 h1:EyKS/iFu7gdPgmNxibvZcVFS
 github.com/jeanfrancoisgratton/customError/v3 v3.1.1/go.mod h1:3EEwWepKbVvYVQ0x+py3FM8QTzheS/svMwhfiZR/y24=
 github.com/jeanfrancoisgratton/helperFunctions/v5 v5.10.1 h1:xb1fKvUB+Rot5iZZ8MH3YsT4xpx58WOwzoSI8A7YXZo=
 github.com/jeanfrancoisgratton/helperFunctions/v5 v5.10.1/go.mod h1:O+t1TwkhWffZCoB89tNJRCGCG9vwtL0a7c3+pmdN+f8=
+github.com/jeanfrancoisgratton/helperFunctions/v5 v5.11.0 h1:PbndsJfxmJlSzlpfAyRLilg5VwfZa8roXUYU4rS3WCo=
+github.com/jeanfrancoisgratton/helperFunctions/v5 v5.11.0/go.mod h1:nW8nZUin8mWzAc3/mtCvTu2lbIaT/GM/o2VKJa8zzig=
 github.com/jedib0t/go-pretty/v6 v6.9.6 h1:lH/WG6j3bdm72u2GMzE7DRuBcEdNbzCj+rzD20p043Q=
 github.com/jedib0t/go-pretty/v6 v6.9.6/go.mod h1:rDsMESQ3QyK0VMr1aeq/BErQLPk0tJ+ORkcjMMpnjeg=
 github.com/jwalton/gchalk v1.3.0 h1:uTfAaNexN8r0I9bioRTksuT8VGjrPs9YIXR1PQbtX/Q=

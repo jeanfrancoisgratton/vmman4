@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/jeanfrancoisgratton/customError/v3 v3.1.1
-	github.com/jeanfrancoisgratton/helperFunctions/v5 v5.10.1
+	github.com/jeanfrancoisgratton/helperFunctions/v5 v5.11.0
 	github.com/jedib0t/go-pretty/v6 v6.9.6
 	github.com/spf13/cobra v1.10.2
 	golang.org/x/term v0.49.0

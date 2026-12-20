@@ -49,9 +49,8 @@ func ListVMs() *ce.CustomError {
 		hypervisor = strings.TrimSuffix(shared.ConnectURI[n:], "/system")
 	}
 
-	//fmt.Println()
-	fmt.Println(fmt.Sprintf("\n%s domains found on hypervisor %s\n",
-		hftx.Green(strconv.Itoa(len(vmspecs))), hftx.Green(hypervisor)))
+	fmt.Printf("\n%s domains found on hypervisor %s\n",
+		hftx.Green(strconv.Itoa(len(vmspecs))), hftx.Green(hypervisor))
 
 	t := table.NewWriter()
 	t.SetOutputMirror(os.Stdout)

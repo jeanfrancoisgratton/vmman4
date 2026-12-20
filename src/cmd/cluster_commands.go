@@ -115,7 +115,7 @@ var clusterSnaprevCmd = &cobra.Command{
 		if len(args) == 2 {
 			sname = args[0]
 		}
-		if err := cluster.SnapshotRemoveOnClusterNodes(cname, sname); err != nil {
+		if err := cluster.SnapshotRevertOnClusterNodes(cname, sname); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
