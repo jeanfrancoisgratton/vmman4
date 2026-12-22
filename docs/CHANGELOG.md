@@ -6,7 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased 
-(*none*)
+
+### Added
+
+- `pool dumpxml POOL FILE` : dumps a storage pool's XML description to a file
+- `pool info POOL` : detailed storage pool information (type, state, source/target, capacity, and per-volume details including which VMs use each volume)
 
 ## 1.7.1 - 2026.12.20
 

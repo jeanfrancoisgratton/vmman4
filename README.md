@@ -230,10 +230,12 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | Subcommand | Aliases | Description |
 | --- | --- | --- |
 | `list` | `ls` | List storage pools with extended info (state, target path, volume count/size) |
+| `info NAME` | `describe` | Show detailed information about a pool: type, state, persistence, autostart, target path and permissions, source (host/device/dir/format, for non-`dir` pools), capacity/allocation/available, and every volume with its format, capacity, allocation and the VMs using it. Size and volume details are only available while the pool is running |
 | `create NAME PATH` | | Define, build and start a new directory-backed (`dir`-type) storage pool, marked to autostart |
 | `start NAME` | `up` | Start (activate) a defined but inactive pool |
 | `stop NAME` | `down` | Stop (deactivate) an active pool; leaves the definition and storage intact |
 | `rm NAME...` | `remove`, `destroy`, `delete` | Stop and undefine one or more pools. Also wipes their underlying storage, unless `-k`/`--keep` is passed (in which case the pool must already be stopped, or the storage is left as-is and only the definition is removed) |
+| `dumpxml NAME FILE` | `dump`, `xml` | Dump the pool's XML description to FILE (`.xml` appended if missing); the pool state is left untouched |
 
 <a id="vol-ops"></a>
 ## Storage volume operations

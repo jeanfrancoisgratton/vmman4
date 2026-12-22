@@ -16,9 +16,9 @@ import (
 var poolCmd = &cobra.Command{
 	Use:   "pool",
 	Short: "Storage pool subcommands",
-	Long:  `You need to provide one of the subcommands: ls, create, start, stop, rm, info.`,
+	Long:  `You need to provide one of the subcommands: ls, info, create, start, stop, rm, dumpxml.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("You need to provide one of the following subcommands: ls, create, start, stop, rm or info")
+		fmt.Println("You need to provide one of the following subcommands: ls, info, create, start, stop, rm or dumpxml")
 	},
 }
 
@@ -29,6 +29,19 @@ var poolLsCmd = &cobra.Command{
 	Short:   "Gives extended information about the storage pools",
 	Run: func(cmd *cobra.Command, args []string) {
 		if _, err := storagepool.ListStoragePools(); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
+var poolInfoCmd = &cobra.Command{
+	Use:     "info <name>",
+	Aliases: []string{"describe"},
+	Example: "vmman pool info extra",
+	Short:   "Show detailed information about a storage pool",
+	Args:    cobra.ExactArgs(1),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := storagepool.PoolInfo(args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -86,10 +99,24 @@ var poolRemoveCmd = &cobra.Command{
 	},
 }
 
+var poolDumpXmlCmd = &cobra.Command{
+	Use:     "dumpxml <name> <FILE>",
+	Aliases: []string{"dump", "xml"},
+	Example: "vmman pool dumpxml extra extra.xml",
+	Short:   "Dump a storage pool's XML configuration to a file",
+	Long:    `Dumps the pool's XML description to FILE (.xml is appended if missing). The pool state is left untouched.`,
+	Args:    cobra.ExactArgs(2),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := storagepool.DumpPoolXML(args[0], args[1]); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
 func init() {
 	rootCmd.AddCommand(poolCmd)
 
-	poolCmd.AddCommand(poolLsCmd, poolCreateCmd, poolStartCmd, poolStopCmd, poolRemoveCmd)
+	poolCmd.AddCommand(poolLsCmd, poolInfoCmd, poolCreateCmd, poolStartCmd, poolStopCmd, poolRemoveCmd, poolDumpXmlCmd)
 
 	poolRemoveCmd.Flags().BoolVarP(&storagepool.KeepPoolStorage, "keep", "k", false, "Keep pool storage after removal")
 }
