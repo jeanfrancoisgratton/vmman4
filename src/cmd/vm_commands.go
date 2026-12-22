@@ -22,7 +22,7 @@ var vmCmd = &cobra.Command{
 	Example: "vmman vm list",
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println(hftx.ScrollSign("Available commands: vm [ list | info | stop[all] | start[all] | reset[all] | pause | unpause | remove | migrate ]"))
-		fmt.Println(hftx.ScrollSign("other available commands: vm [console | rename setvmem | setvcpus | dumpxml create | provision ]"))
+		fmt.Println(hftx.ScrollSign("other available commands: vm [console | rename setvmem | setvcpus | dumpxml | importxml | create | provision ]"))
 	},
 }
 
@@ -224,6 +224,23 @@ var vmDumpXmlCmd = &cobra.Command{
 	},
 }
 
+var vmImportXmlCmd = &cobra.Command{
+	Use:     "importxml <FILE>",
+	Aliases: []string{"applyxml"},
+	Example: "vmman vm importxml myvm.xml",
+	Short:   "Define (or redefine) a VM from an XML file",
+	Long: `Defines the VM described by FILE (typically produced by 'vm dumpxml'); the VM is named after the XML's <name> and is not started.
+If FILE does not exist and has no .xml extension, FILE.xml is tried.
+If the VM already exists, its definition is updated (the UUIDs must match); on a running VM, the new definition takes effect on its next cold boot.
+The disks referenced by the XML must already exist for the VM to start.`,
+	Args: cobra.ExactArgs(1),
+	Run: func(cmd *cobra.Command, args []string) {
+		if err := vm.ImportVmXML(args[0]); err != nil {
+			fmt.Println(err.Error())
+		}
+	},
+}
+
 var vmCreateCmd = &cobra.Command{
 	Use:     "create <spec.json>",
 	Example: "vmman vm create myvm.json\nvmman vm create -s myvm-sample.json",
@@ -314,7 +331,7 @@ func init() {
 	rootCmd.AddCommand(vmCmd, vmLsCmd, vmStartCmd, vmStopCmd)
 	vmCmd.AddCommand(vmLsCmd, vmInfoCmd, vmCreateCmd, vmProvisionCmd, vmStartCmd, vmStartAllCmd, vmStopCmd, vmStopAllCmd, vmResetCmd,
 		vmResetAllCmd, vmConsoleCmd,
-		vmPauseCmd, vmUnpauseCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd, vmMigrateCmd)
+		vmPauseCmd, vmUnpauseCmd, vmRenameCmd, vmRemoveCmd, vmSetMemCmd, vmSetVcpusCmd, vmDumpXmlCmd, vmImportXmlCmd, vmMigrateCmd)
 
 	vmConsoleCmd.Flags().BoolVarP(&vm.ForceConsoleConnection, "force", "f", false, "Force previous session logout")
 	vmRemoveCmd.Flags().BoolVarP(&vm.KeepStorage, "keep", "k", false, "Keep VM disk after removal")

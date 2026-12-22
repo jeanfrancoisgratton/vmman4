@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased 
 
+## 1.9.0 - 2026.12.22
+
 ### Added
 
-- `pool dumpxml POOL FILE` : dumps a storage pool's XML description to a file
-- `pool info POOL` : detailed storage pool information (type, state, source/target, capacity, and per-volume details including which VMs use each volume)
+- `vm importxml FILE` : defines (or redefines) a VM from an XML file, such as one produced by `vm dumpxml`
+- `pool importxml FILE` : defines (or redefines) a storage pool from an XML file, such as one produced by `pool dumpxml`
 
+
+## 1.8.0 - 2026.12.22
+
+### Added
+
+- added 2 new commands, `pool xmldump` and `pool info`
 ## 1.7.1 - 2026.12.20
 
 ### Fixed

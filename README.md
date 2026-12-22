@@ -207,6 +207,7 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `setmem VM MIN [MAX]` | | Set a VM's memory in MiB (overcommit is warned about, not blocked) |
 | `setvcpus VM COUNT` | `setcpu`, `setcpus` | Set a VM's vCPU count (overcommit is warned about, not blocked) |
 | `dumpxml VM FILE` | | Shut the VM down (if active), then dump its inactive, migratable XML description to FILE |
+| `importxml FILE` | `applyxml` | Define a VM from an XML file (typically from `dumpxml`), named after the XML's `<name>`; the VM is not started. An existing VM with the same name (and UUID) gets its definition updated, effective on its next cold boot if running. The disks it references must already exist for it to start |
 | `rm VM...` | `remove`, `destroy`, `delete` | Remove one or more VMs. Also removes their attached disks, unless `-k`/`--keep` is passed |
 
 `list`, `start`, and `stop` are also available directly off the root command (e.g. `vmman list` works the same as `vmman vm list`).
@@ -236,6 +237,7 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `stop NAME` | `down` | Stop (deactivate) an active pool; leaves the definition and storage intact |
 | `rm NAME...` | `remove`, `destroy`, `delete` | Stop and undefine one or more pools. Also wipes their underlying storage, unless `-k`/`--keep` is passed (in which case the pool must already be stopped, or the storage is left as-is and only the definition is removed) |
 | `dumpxml NAME FILE` | `dump`, `xml` | Dump the pool's XML description to FILE (`.xml` appended if missing); the pool state is left untouched |
+| `importxml FILE` | `applyxml` | Define a pool from an XML file (typically from `dumpxml`), named after the XML's `<name>`. The pool is neither built, started nor marked to autostart; use `start` afterwards. An existing pool with the same name (and UUID) gets its definition updated, effective once restarted if active |
 
 <a id="vol-ops"></a>
 ## Storage volume operations
