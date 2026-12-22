@@ -61,6 +61,10 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Tue Dec 22 2026 Binary package builder <builder@famillegratton.net> 1.8.0-1
+- feature: 2 new pool commands, dumpxml and info
+- chore: update changelog for 1.7.1-1
+
 * Sun Dec 20 2026 Binary package builder <builder@famillegratton.net> 1.7.1-1
 - bug: cluster snaprev executed a cluster snapshot REMOVAL instead of REVERT; fixed
 - chore: update changelog for 1.7.0-1
