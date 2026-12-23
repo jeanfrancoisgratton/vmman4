@@ -61,6 +61,10 @@ install -Dpm 0755 %{_builddir}/%{name}-%{version}/%{_binaryname} %{buildroot}%{_
 
 
 %changelog
+* Tue Dec 22 2026 Binary package builder <builder@famillegratton.net> 1.9.1-1
+- bug: fixed issue where vmman vm migrate would not correctly define the storage backend if the vm is migrated with a new name
+- chore: update changelog for 1.9.0-1
+
 * Tue Dec 22 2026 Binary package builder <builder@famillegratton.net> 1.9.0-1
 - Added vm importxml and pool importxml to re-define vms and pools
 - chore: update changelog for 1.8.0-1
