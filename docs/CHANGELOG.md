@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased 
 
+## 1.9.1 - 2026.12.22
+
+### Fixed
+
+- Fixed issue where `vmman vm migrate [-k] DEST_CONNECTION SOURCE_VM DEST_POOL DEST_VM` to migrate/copy a VM under a new name would copy the storage back-end but the new VM would still retain the old storage back-end name in its definition
+
 ## 1.9.0 - 2026.12.22
 
 ### Added

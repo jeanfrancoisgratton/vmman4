@@ -218,6 +218,9 @@ func MigrateVM(destinationConnection, sourceVM, destinationPool, destinationVM s
 		destinationXML = rewriteMigrationXMLPath(destinationXML, oldPath, newPath)
 	}
 	destinationXML = strings.Replace(destinationXML, "<name>"+xmlEscape(sourceVM)+"</name>", "<name>"+xmlEscape(destinationVM)+"</name>", 1)
+	if err := verifyMigrationDiskPaths(destinationXML, pathMap); err != nil {
+		return fail("Destination VM XML disk path rewrite failed", err)
+	}
 
 	migrationProgress("[4/8] Defining destination VM %q...", destinationVM)
 	destDomain, err := destConn.DomainDefineXML(destinationXML)
@@ -676,10 +679,30 @@ func createAndCopyMigrationDisk(sourceConn, destConn *libvirt.Connect, disk *mig
 func rewriteMigrationXMLPath(document, oldPath, newPath string) string {
 	oldEscaped := xmlEscape(oldPath)
 	newEscaped := xmlEscape(newPath)
-	document = strings.ReplaceAll(document, `file="`+oldEscaped+`"`, `file="`+newEscaped+`"`)
-	document = strings.ReplaceAll(document, `dev="`+oldEscaped+`"`, `dev="`+newEscaped+`"`)
+	// libvirt emits single-quoted attributes; accept both quoting styles
+	for _, attr := range []string{"file", "dev"} {
+		for _, q := range []string{`'`, `"`} {
+			document = strings.ReplaceAll(document, attr+`=`+q+oldEscaped+q, attr+`=`+q+newEscaped+q)
+		}
+	}
 	document = strings.ReplaceAll(document, `>`+oldEscaped+`<`, `>`+newEscaped+`<`)
 	return document
+}
+
+// verifyMigrationDiskPaths : ensures every rewritten disk in the destination
+// XML points to its new path, so a failed rewrite can never silently leave
+// the destination VM referencing the source disk paths.
+func verifyMigrationDiskPaths(document string, pathMap map[string]string) error {
+	var parsed migrationDomainXML
+	if err := xml.Unmarshal([]byte(document), &parsed); err != nil {
+		return fmt.Errorf("cannot parse rewritten domain XML: %w", err)
+	}
+	for _, disk := range parsed.Devices.Disks {
+		if newPath, ok := pathMap[disk.Source.File]; ok && newPath != disk.Source.File {
+			return fmt.Errorf("disk source %q was not rewritten to %q", disk.Source.File, newPath)
+		}
+	}
+	return nil
 }
 
 func rewriteSnapshotDomainName(document, sourceVM, destinationVM string) string {
