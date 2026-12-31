@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased 
 
+### Changed
+
+- **Potentially breaking:** positional arguments now follow a consistent order: other arguments first, the command's target (VM, pool, volume, cluster, snapshot) last. Scripts using the old order must be updated:
+  - `vm setvmem MIN [MAX] VM` (was `VM MIN [MAX]`)
+  - `vm setvcpus COUNT VM` (was `VM COUNT`)
+  - `vm dumpxml FILE VM` (was `VM FILE`)
+  - `vm provision IP TEMPLATE HOST` (was `HOST IP TEMPLATE`)
+  - `vm migrate [-p DEST_POOL] DEST_CONNECTION SRC_VM [DEST_VM]` (was `DEST_CONNECTION SRC_VM [DEST_POOL|-] [DEST_VM]`): the destination pool is now the `-p`/`--pool` flag, and the `-` placeholder is gone
+  - `pool create PATH NAME` (was `NAME PATH`)
+  - `pool dumpxml FILE NAME` (was `NAME FILE`)
+  - `vol create SIZE_GB POOL NAME` (was `POOL NAME SIZE_GB`)
+
+### Fixed
+
+- `snap create`, `snap revert` and `snap rm` no longer crash when given too few arguments; snapshot subcommands now show their arguments in `--help`
+
 ## 1.9.1 - 2026.12.22
 
 ### Fixed

@@ -48,12 +48,12 @@ var poolInfoCmd = &cobra.Command{
 }
 
 var poolCreateCmd = &cobra.Command{
-	Use:     "create <name> <target_path>",
-	Example: "vmman pool create extra /data/vmpool",
+	Use:     "create <target_path> <name>",
+	Example: "vmman pool create /data/vmpool extra",
 	Short:   "Define, build and start a new directory-backed storage pool",
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool.CreatePool(args[0], args[1]); err != nil {
+		if err := storagepool.CreatePool(args[1], args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -100,14 +100,14 @@ var poolRemoveCmd = &cobra.Command{
 }
 
 var poolDumpXmlCmd = &cobra.Command{
-	Use:     "dumpxml <name> <FILE>",
+	Use:     "dumpxml <FILE> <name>",
 	Aliases: []string{"dump", "xml"},
-	Example: "vmman pool dumpxml extra extra.xml",
+	Example: "vmman pool dumpxml extra.xml extra",
 	Short:   "Dump a storage pool's XML configuration to a file",
 	Long:    `Dumps the pool's XML description to FILE (.xml is appended if missing). The pool state is left untouched.`,
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := storagepool.DumpPoolXML(args[0], args[1]); err != nil {
+		if err := storagepool.DumpPoolXML(args[1], args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},

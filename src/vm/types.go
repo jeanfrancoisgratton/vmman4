@@ -12,6 +12,7 @@ var KeepStorage = false
 var SampleMode = false
 var KillVM = false
 var KeepSourceVM = false
+var MigrateDestPool = ""
 
 type vmInfo struct {
 	viId              uint

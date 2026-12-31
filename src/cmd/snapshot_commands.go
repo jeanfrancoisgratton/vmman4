@@ -23,9 +23,9 @@ var snapCmd = &cobra.Command{
 }
 
 var snapLsCmd = &cobra.Command{
-	Use:     "list",
+	Use:     "list <VM...>",
 	Aliases: []string{"ls"},
-	Example: "vmman snap list VM",
+	Example: "vmman snap list VM\nvmman snap list VM1 VM2",
 	Short:   "Lists all snapshots for one or more VMs",
 	Args:    cobra.MinimumNArgs(1),
 	Run: func(cmd *cobra.Command, args []string) {
@@ -36,12 +36,12 @@ var snapLsCmd = &cobra.Command{
 }
 
 var snapCreateCmd = &cobra.Command{
-	Use:     "create",
+	Use:     "create <VM> <SNAPSHOTNAME> [PARENTSNAP]",
 	Aliases: []string{"add"},
 	Example: "vmman snap create VM SNAPSHOTNAME [PARENTSNAP]",
 	Short:   "Creates a snapshot SNAPSHOTNAME off the PARENTSNAP snapshot on VM",
 	Long:    "If PARENTSNAP is not set, the current snapshot will be used",
-	Args:    cobra.MaximumNArgs(3),
+	Args:    cobra.RangeArgs(2, 3),
 	Run: func(cmd *cobra.Command, args []string) {
 		pname := ""
 		if len(args) > 2 {
@@ -54,12 +54,12 @@ var snapCreateCmd = &cobra.Command{
 }
 
 var snapRevertCmd = &cobra.Command{
-	Use:     "revert",
+	Use:     "revert <VM> [SNAPSHOTNAME]",
 	Aliases: []string{"set", "rev"},
 	Example: "vmman snap revert VM [SNAPSHOTNAME]",
 	Short:   "Reverts (sets) a VM to SNAPSHOTNAME",
 	Long:    "If SNAPSHOTNAME is not set, the current snapshot will be used",
-	Args:    cobra.MaximumNArgs(2),
+	Args:    cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		sname := ""
 		if len(args) > 1 {
@@ -72,12 +72,12 @@ var snapRevertCmd = &cobra.Command{
 }
 
 var snapRmCmd = &cobra.Command{
-	Use:     "rm",
+	Use:     "rm <VM> [SNAPSHOTNAME]",
 	Aliases: []string{"remove"},
 	Example: "vmman snap rm VM [SNAPSHOTNAME]",
 	Short:   "Removes a snapshot (SNAPSHOTNAME) from a VM",
 	Long:    "If SNAPSHOTNAME is not set, the current snapshot will be used",
-	Args:    cobra.MaximumNArgs(2),
+	Args:    cobra.RangeArgs(1, 2),
 	Run: func(cmd *cobra.Command, args []string) {
 		sname := ""
 		if len(args) > 1 {
@@ -90,7 +90,7 @@ var snapRmCmd = &cobra.Command{
 }
 
 var snapImportXmlCmd = &cobra.Command{
-	Use:     "importxml VM XMLFILE",
+	Use:     "importxml <VM> <XMLFILE>",
 	Aliases: []string{"applyxml"},
 	Example: "vmman snap importxml VM snapshot.xml",
 	Short:   "Applies a snapshot definition XML file to a VM",
@@ -104,7 +104,7 @@ var snapImportXmlCmd = &cobra.Command{
 }
 
 var snapDumpXmlCmd = &cobra.Command{
-	Use:     "dumpxml",
+	Use:     "dumpxml <VM> [SNAPSHOTNAME]",
 	Aliases: []string{"dump", "xmldump"},
 	Example: "vmman snap dumpxml VM [SNAPSHOTNAME] [-f filename] [-t]",
 	Short:   "Dumps a snapshot's XML description",

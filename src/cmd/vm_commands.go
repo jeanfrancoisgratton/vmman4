@@ -181,44 +181,44 @@ Also, if the VM holds any snapshot, they need to be removed before effecting the
 }
 
 var vmSetMemCmd = &cobra.Command{
-	Use:     "setvmem <VM> <MIN_MB> [MAX_MB]",
+	Use:     "setvmem <MIN_MB> [MAX_MB] <VM>",
 	Aliases: []string{"setmem"},
-	Example: "vmman vm setvmem myvm 2048\nvmman vm setvmem myvm 2048 4096",
+	Example: "vmman vm setvmem 2048 myvm\nvmman vm setvmem 2048 4096 myvm",
 	Short:   "Set a VM's memory (in MiB)",
-	Long: `Expects 1 or 2 numeric arguments: min_mem [max_mem].
+	Long: `Expects 1 or 2 numeric arguments before the VM name: min_mem [max_mem].
 If only min_mem is passed, min_mem = max_mem.
 Overcommitting the hypervisor's physical memory is warned about, but not blocked.`,
 	Args: cobra.RangeArgs(2, 3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm.SetVMem(args[0], args[1:]); err != nil {
+		if err := vm.SetVMem(args[len(args)-1], args[:len(args)-1]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
 }
 
 var vmSetVcpusCmd = &cobra.Command{
-	Use:     "setvcpus <VM> <COUNT>",
+	Use:     "setvcpus <COUNT> <VM>",
 	Aliases: []string{"setcpu", "setcpus"},
-	Example: "vmman vm setvcpus myvm 4",
+	Example: "vmman vm setvcpus 4 myvm",
 	Short:   "Set a VM's vCPU count",
 	Long:    `Overcommitting the hypervisor's physical CPUs is warned about, but not blocked.`,
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm.SetVCPUs(args[0], args[1]); err != nil {
+		if err := vm.SetVCPUs(args[1], args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
 }
 
 var vmDumpXmlCmd = &cobra.Command{
-	Use:     "dumpxml <VM> <FILE>",
+	Use:     "dumpxml <FILE> <VM>",
 	Aliases: []string{"dump", "xml"},
-	Example: "vmman vm dumpxml myvm myvm.xml",
+	Example: "vmman vm dumpxml myvm.xml myvm",
 	Short:   "Dump a VM's XML configuration to a file",
-	Long:    `Shuts the VM down (if active) before dumping its inactive, migratable XML description.`,
+	Long:    `Shuts the VM down (if active) before dumping its inactive, migratable XML description to FILE (.xml is appended if missing).`,
 	Args:    cobra.ExactArgs(2),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm.DumpVmXML(args[0], args[1]); err != nil {
+		if err := vm.DumpVmXML(args[1], args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -271,8 +271,8 @@ Pass -s/--sample [outfile] instead of a real spec file to generate a fully annot
 }
 
 var vmProvisionCmd = &cobra.Command{
-	Use:     "provision TARGET_HOSTNAME IP_ADDRESS TEMPLATE_NAME",
-	Example: "vmman vm provision newhost 192.168.1.50 mytemplate",
+	Use:     "provision <IP_ADDRESS> <TEMPLATE_NAME> <TARGET_HOSTNAME>",
+	Example: "vmman vm provision 192.168.1.50 mytemplate newhost",
 	Short:   "Clone a template VM into a new, network-provisioned VM",
 	Long: `Clones TEMPLATE_NAME's disk (TEMPLATE_NAME.qcow2) and domain definition into a
 new VM named TARGET_HOSTNAME, boots it, then uses the QEMU guest agent
@@ -284,30 +284,28 @@ JSON file -- see ~/.config/JFG/vmman4/env-sample.json for a baseline; pass
 -E to use a file other than the default ~/.config/JFG/vmman4/env.json.`,
 	Args: cobra.ExactArgs(3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := vm.ProvisionVM(args[0], args[1], args[2], vm.EnvFile); err != nil {
+		if err := vm.ProvisionVM(args[2], args[0], args[1], vm.EnvFile); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
 }
 
 var vmMigrateCmd = &cobra.Command{
-	Use:     "migrate <DEST_CONNECTION> <SRC_VM> [DEST_POOL|-] [DEST_VM]",
-	Example: "vmman vm migrate oslo web01\nvmman vm migrate oslo web01 fastpool web01-new",
+	Use:     "migrate <DEST_CONNECTION> <SRC_VM> [DEST_VM]",
+	Example: "vmman vm migrate oslo web01\nvmman vm migrate oslo web01 web01-new\nvmman vm migrate -p fastpool oslo web01 web01-new",
 	Short:   "Move a VM to another hypervisor (offline)",
 	Long: `Shuts down the source VM, copies its qcow2 disk images byte-for-byte,
 defines the VM on the destination hypervisor, and recreates its internal
 snapshot metadata. The source VM and disks are removed only after the
-destination definition and snapshots have been verified.`,
-	Args: cobra.RangeArgs(2, 4),
+destination definition and snapshots have been verified.
+If DEST_VM is omitted, the VM keeps its name. Use -p/--pool to pick the destination storage pool.`,
+	Args: cobra.RangeArgs(2, 3),
 	Run: func(cmd *cobra.Command, args []string) {
-		destPool, destVM := "", ""
-		if len(args) >= 3 && args[2] != "-" {
-			destPool = args[2]
+		destVM := ""
+		if len(args) == 3 {
+			destVM = args[2]
 		}
-		if len(args) == 4 {
-			destVM = args[3]
-		}
-		if err := vm.MigrateVM(args[0], args[1], destPool, destVM); err != nil {
+		if err := vm.MigrateVM(args[0], args[1], vm.MigrateDestPool, destVM); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
@@ -342,4 +340,5 @@ func init() {
 	vmResetAllCmd.Flags().BoolVarP(&vm.KillVM, "kill", "k", false, "Kill the VM (ungracefull shutdown)")
 	vmProvisionCmd.Flags().StringVarP(&vm.EnvFile, "environment", "E", "", "Environment file (default: ~/.config/JFG/vmman4/env.json)")
 	vmMigrateCmd.Flags().BoolVarP(&vm.KeepSourceVM, "keepsource", "k", false, "Keep the migrated source VM on the hypervisor; do not erase")
+	vmMigrateCmd.Flags().StringVarP(&vm.MigrateDestPool, "pool", "p", "", "Destination storage pool (default: same pool as the source disks)")
 }

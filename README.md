@@ -152,7 +152,7 @@ vmman vm create -s myvm.json
 `vm provision` clones a template VM's disk and domain definition into a new, running VM, then uses the QEMU guest agent (must already be installed and running in the template) to set its hostname, network configuration, and regenerate its SSH host keys:
 
 ```sh
-vmman vm provision newhost 192.168.1.50 mytemplate
+vmman vm provision 192.168.1.50 mytemplate newhost
 ```
 
 Network defaults (storage pool, CIDR, gateway, DNS) come from an environment JSON file — see `~/.config/JFG/vmman4/env-sample.json`, or pass `-E`/`--environment` to use a different one.
@@ -193,7 +193,7 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `list` | `ls` | List all VMs known to the connection |
 | `info VM` | | Show detailed information about a VM (state, memory, vCPUs, snapshots, disks, network) |
 | `create SPEC.json` | | Define a VM from a JSON spec file (`-s`/`--sample [outfile]` writes an annotated example instead) |
-| `provision HOST IP TEMPLATE` | | Clone TEMPLATE's disk and domain into a new VM, boot it, and configure it via the QEMU guest agent (`-E`/`--environment` to override the defaults file) |
+| `provision IP TEMPLATE HOST` | | Clone TEMPLATE's disk and domain into a new VM named HOST, boot it, and configure it via the QEMU guest agent (`-E`/`--environment` to override the defaults file) |
 | `start VM...` | `up` | Start one or many VMs |
 | `startall` | | Start all VMs at once |
 | `stop VM...` | `down` | Stop one or many VMs |
@@ -204,10 +204,11 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `unpause VM...` | `resume` | Resume one or many paused VMs where they left off |
 | `console VM` | | Open a console session on a VM (`-f`/`--force` to kick out a previous session) |
 | `rename OLD NEW` | | Rename a VM. The VM's underlying disk keeps its old name; any existing snapshots must be removed first |
-| `setmem VM MIN [MAX]` | | Set a VM's memory in MiB (overcommit is warned about, not blocked) |
-| `setvcpus VM COUNT` | `setcpu`, `setcpus` | Set a VM's vCPU count (overcommit is warned about, not blocked) |
-| `dumpxml VM FILE` | | Shut the VM down (if active), then dump its inactive, migratable XML description to FILE |
+| `setvmem MIN [MAX] VM` | `setmem` | Set a VM's memory in MiB (overcommit is warned about, not blocked) |
+| `setvcpus COUNT VM` | `setcpu`, `setcpus` | Set a VM's vCPU count (overcommit is warned about, not blocked) |
+| `dumpxml FILE VM` | `dump`, `xml` | Shut the VM down (if active), then dump its inactive, migratable XML description to FILE (`.xml` appended if missing) |
 | `importxml FILE` | `applyxml` | Define a VM from an XML file (typically from `dumpxml`), named after the XML's `<name>`; the VM is not started. An existing VM with the same name (and UUID) gets its definition updated, effective on its next cold boot if running. The disks it references must already exist for it to start |
+| `migrate DEST_CONNECTION SRC_VM [DEST_VM]` | | Offline-move SRC_VM to another hypervisor, optionally renaming it to DEST_VM; `-p`/`--pool` picks the destination storage pool (defaults to the source disks' pool name), `-k`/`--keepsource` keeps the source VM |
 | `rm VM...` | `remove`, `destroy`, `delete` | Remove one or more VMs. Also removes their attached disks, unless `-k`/`--keep` is passed |
 
 `list`, `start`, and `stop` are also available directly off the root command (e.g. `vmman list` works the same as `vmman vm list`).
@@ -222,7 +223,8 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | `create VM NAME [PARENT]` | `add` | Create a snapshot named NAME off PARENT (defaults to the current snapshot); `-d`/`--description` attaches a description |
 | `revert VM [NAME]` | `set` | Revert (set) a VM to snapshot NAME (defaults to the current snapshot) |
 | `rm VM [NAME]` | `remove` | Remove snapshot NAME (defaults to the current snapshot); `-k`/`--with-children` also deletes its children, `-K`/`--only-children` deletes only the children (mutually exclusive) |
-| `dumpxml VM [NAME]` | | Dump a snapshot's XML description (defaults to the current snapshot); `-f`/`--file` writes to a file instead of stdout |
+| `dumpxml VM [NAME]` | `dump`, `xmldump` | Dump a snapshot's XML description (defaults to the current snapshot); `-f`/`--file` writes to a file instead of stdout, `-t`/`--tree` dumps the whole snapshot tree |
+| `importxml VM XMLFILE` | `applyxml` | Define the snapshot described by XMLFILE on VM (an existing snapshot with the same name, and its descendants, is deleted first) |
 
 <a id="pool-ops"></a>
 ## Storage pool operations
@@ -232,11 +234,11 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | --- | --- | --- |
 | `list` | `ls` | List storage pools with extended info (state, target path, volume count/size) |
 | `info NAME` | `describe` | Show detailed information about a pool: type, state, persistence, autostart, target path and permissions, source (host/device/dir/format, for non-`dir` pools), capacity/allocation/available, and every volume with its format, capacity, allocation and the VMs using it. Size and volume details are only available while the pool is running |
-| `create NAME PATH` | | Define, build and start a new directory-backed (`dir`-type) storage pool, marked to autostart |
+| `create PATH NAME` | | Define, build and start a new directory-backed (`dir`-type) storage pool, marked to autostart |
 | `start NAME` | `up` | Start (activate) a defined but inactive pool |
 | `stop NAME` | `down` | Stop (deactivate) an active pool; leaves the definition and storage intact |
 | `rm NAME...` | `remove`, `destroy`, `delete` | Stop and undefine one or more pools. Also wipes their underlying storage, unless `-k`/`--keep` is passed (in which case the pool must already be stopped, or the storage is left as-is and only the definition is removed) |
-| `dumpxml NAME FILE` | `dump`, `xml` | Dump the pool's XML description to FILE (`.xml` appended if missing); the pool state is left untouched |
+| `dumpxml FILE NAME` | `dump`, `xml` | Dump the pool's XML description to FILE (`.xml` appended if missing); the pool state is left untouched |
 | `importxml FILE` | `applyxml` | Define a pool from an XML file (typically from `dumpxml`), named after the XML's `<name>`. The pool is neither built, started nor marked to autostart; use `start` afterwards. An existing pool with the same name (and UUID) gets its definition updated, effective once restarted if active |
 
 <a id="vol-ops"></a>
@@ -246,7 +248,7 @@ Other top-level commands: `vmman version` (prints the software and Go versions).
 | Subcommand | Aliases | Description |
 | --- | --- | --- |
 | `list [POOL]` | `ls` | List volumes in POOL, or across every active pool when omitted |
-| `create POOL NAME SIZE_GB` | | Create a new qcow2 volume of SIZE_GB in POOL |
+| `create SIZE_GB POOL NAME` | | Create a new qcow2 volume of SIZE_GB in POOL |
 | `attach VM POOL NAME` | | Attach an existing volume to VM as a new virtio disk, on the next free `vd*` target device. VM is shut down first (gracefully, then forcefully after 15s) if it's running, since the disk is attached to the persistent, inactive domain config |
 | `rm POOL NAME...` | `remove`, `destroy`, `delete` | Remove one or more volumes from POOL |
 
@@ -259,14 +261,14 @@ A cluster is just a named group of VM node names, saved to `~/.config/JFG/vmman4
 | Subcommand | Aliases | Description |
 | --- | --- | --- |
 | `ls` | `list` | Pretty-print the contents of `clusters.json` |
-| `define NAME NODE...` | | Define (or, if it already exists for this hypervisor, replace) a cluster's node list |
+| `define NODE... NAME` | | Define (or, if it already exists for this hypervisor, replace) a cluster's node list |
 | `remove NAME` | `rm` | Remove a cluster's definition (the hypervisor key itself is kept even if empty) |
 | `start NAME` | `up` | Start every node in a cluster |
 | `stop NAME` | `down` | Stop every node in a cluster |
-| `reset NAME` | `reboot` | Stop then start every node in a cluster |
-| `NAME snaprev [SNAPSHOT]` | `NAME revert [SNAPSHOT]` | Revert every node in a cluster to SNAPSHOT (defaults to each node's current snapshot) |
-
-The last row isn't a real subcommand — it's how you address `vmman cluster CLUSTER_NAME snaprev [SNAPSHOT_NAME]` at the shell. Cobra only routes to `ls`/`define`/`remove`/`start`/`stop`/`reset` when the first argument matches one of those names, so anything else falls through to this snapshot-revert dispatcher, with the first argument taken as the cluster name. This means a cluster literally named `ls`, `define`, `remove`, `start`, `up`, `stop`, `down`, `reset`, or `reboot` can never be reverted this way, since cobra will always treat that name as the matching subcommand instead.
+| `reset NAME` | `reboot`, `restart` | Stop then start every node in a cluster |
+| `snaprev [SNAPSHOT] NAME` | `revert` | Revert every node in a cluster to SNAPSHOT (defaults to each node's current snapshot) |
+| `snaprm [SNAPSHOT] NAME` | | Remove SNAPSHOT from every node in a cluster (defaults to each node's current snapshot) |
+| `snapset SNAPSHOT [PARENT] NAME` | | Create SNAPSHOT on every node in a cluster, off PARENT (defaults to each node's current snapshot) |
 
 <a id="completion-ops"></a>
 ## Shell completion

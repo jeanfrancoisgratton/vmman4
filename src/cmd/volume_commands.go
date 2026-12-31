@@ -41,12 +41,12 @@ var volLsCmd = &cobra.Command{
 }
 
 var volCreateCmd = &cobra.Command{
-	Use:     "create <pool> <name> <size_gb>",
-	Example: "vmman vol create default my-vm.qcow2 20",
+	Use:     "create <size_gb> <pool> <name>",
+	Example: "vmman vol create 20 default my-vm.qcow2",
 	Short:   "Create a new qcow2 volume in a storage pool",
 	Args:    cobra.ExactArgs(3),
 	Run: func(cmd *cobra.Command, args []string) {
-		if err := volume.NewVolume(args[0], args[1], args[2]); err != nil {
+		if err := volume.NewVolume(args[1], args[2], args[0]); err != nil {
 			fmt.Println(err.Error())
 		}
 	},
