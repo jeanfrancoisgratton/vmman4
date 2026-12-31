@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased 
 
+## 1.10.0 - 2026.12.30
+
+### Added
+
+- Dynamic shell completion (bash/zsh): TAB now completes VM, pool, volume and snapshot names from the hypervisor selected by `-c`/`-C`, as well as saved connections and clusters. Only the relevant objects are offered (e.g. `vm start` only offers shut off VMs, `vm unpause` only paused ones), the snapshots offered are those of the VM typed before them, and the volumes those of the pool typed before them. Completion never prompts for SSH credentials, and gives up after 5 seconds on an unreachable hypervisor
+
 ### Changed
 
 - **Potentially breaking:** positional arguments now follow a consistent order: other arguments first, the command's target (VM, pool, volume, cluster, snapshot) last. Scripts using the old order must be updated:

@@ -274,6 +274,16 @@ A cluster is just a named group of VM node names, saved to `~/.config/JFG/vmman4
 ## Shell completion
 `vmman completion bash` and `vmman completion zsh` generate completion scripts — see `vmman completion --help` for how to load them into your shell.
 
+Besides subcommands and flags, TAB completes names, read live from the hypervisor selected by `-c`/`-C` (type those flags first):
+- VMs, filtered by what the command can act on: `vm start` offers shut off VMs, `vm stop`/`reset`/`console` active ones, `vm pause` running ones, `vm unpause` paused ones
+- storage pools (`pool start` offers inactive pools, `pool stop` active ones; `vol` subcommands only offer active pools)
+- volumes of the pool typed before them (`vol attach VM POOL <TAB>`, `vol rm POOL <TAB>`)
+- snapshots of the VM typed before them (`snap revert VM <TAB>`)
+- saved connections (`-c`, `conn info`/`rm`, `vm migrate`'s destination) and clusters (`cluster start <TAB>`...), from the config files
+- the destination hypervisor's pools for `vm migrate DEST_CONNECTION ... -p <TAB>`
+
+The snapshot names of `cluster snaprev`/`snaprm`/`snapset` cannot be completed, since they come before the cluster name. Remote hypervisors are reached with SSH in batch mode (no password/passphrase prompt; use an SSH agent), and completion gives up after 5 seconds if the hypervisor does not answer.
+
 <a id="roadmap"></a>
 # Roadmap
 
