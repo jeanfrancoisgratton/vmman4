@@ -82,4 +82,11 @@ var volRemoveCmd = &cobra.Command{
 func init() {
 	rootCmd.AddCommand(volCmd)
 	volCmd.AddCommand(volLsCmd, volCreateCmd, volAttachCmd, volRemoveCmd)
+
+	// Shell completion: volumes only live in active pools, and come from the pool typed before them
+	volCmd.ValidArgsFunction = noCompletion
+	volLsCmd.ValidArgsFunction = completeArgs(poolNames(isActive))
+	volCreateCmd.ValidArgsFunction = completeArgs(noCompletion, poolNames(isActive), noCompletion)
+	volAttachCmd.ValidArgsFunction = completeArgs(domainNames(nil), poolNames(isActive), volumeNames(1))
+	volRemoveCmd.ValidArgsFunction = completeVariadic(poolNames(isActive), volumeNames(0))
 }

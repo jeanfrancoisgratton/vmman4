@@ -87,4 +87,14 @@ func init() {
 	connAddCmd.Flags().StringVar(&connection.ConnectionComment, "comments", "", "Optional free-text comment for the connection (skips the comment prompt)")
 	//// if one the above flag is set, the 3 others have to be set as well
 	//connAddCmd.MarkFlagsRequiredTogether("host", "username", "comments")
+
+	// Shell completion
+	connCmd.ValidArgsFunction = noCompletion
+	connLsCmd.ValidArgsFunction = noCompletion
+	connAddCmd.ValidArgsFunction = noCompletion
+	connRmCmd.ValidArgsFunction = completeVariadic(connectionNames)
+	connInfoCmd.ValidArgsFunction = completeVariadic(connectionNames)
+	for _, flag := range []string{"host", "username", "comments"} {
+		mustRegisterFlagCompletion(connAddCmd, flag, noCompletion)
+	}
 }

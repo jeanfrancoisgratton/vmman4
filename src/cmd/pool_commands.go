@@ -136,4 +136,15 @@ func init() {
 	poolCmd.AddCommand(poolLsCmd, poolInfoCmd, poolCreateCmd, poolStartCmd, poolStopCmd, poolRemoveCmd, poolDumpXmlCmd, poolImportXmlCmd)
 
 	poolRemoveCmd.Flags().BoolVarP(&storagepool.KeepPoolStorage, "keep", "k", false, "Keep pool storage after removal")
+
+	// Shell completion
+	poolCmd.ValidArgsFunction = noCompletion
+	poolLsCmd.ValidArgsFunction = noCompletion
+	poolInfoCmd.ValidArgsFunction = completeArgs(poolNames(nil))
+	poolCreateCmd.ValidArgsFunction = completeArgs(dirCompletion, noCompletion)
+	poolStartCmd.ValidArgsFunction = completeArgs(poolNames(isInactive))
+	poolStopCmd.ValidArgsFunction = completeArgs(poolNames(isActive))
+	poolRemoveCmd.ValidArgsFunction = completeVariadic(poolNames(nil))
+	poolDumpXmlCmd.ValidArgsFunction = completeArgs(fileCompletion, poolNames(nil))
+	poolImportXmlCmd.ValidArgsFunction = completeArgs(fileCompletion)
 }

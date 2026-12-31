@@ -28,3 +28,13 @@ func ListClusters() *ce.CustomError {
 	}
 	return nil
 }
+
+// Names returns the clusters defined for the hypervisor implied by -c/--connectionfile, mapped to
+// their nodes, for shell completion. Prints nothing.
+func Names() (map[string][]string, *ce.CustomError) {
+	cf, cerr := loadClustersFile()
+	if cerr != nil {
+		return nil, cerr
+	}
+	return cf[hypervisorKey()], nil
+}

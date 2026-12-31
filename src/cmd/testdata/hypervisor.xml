@@ -1,0 +1,54 @@
+<!-- Fake hypervisor for the completion tests, served by libvirt's built-in test driver
+     (test:///<absolute path to this file>): nothing here touches a real hypervisor. -->
+<node>
+  <domain type='test' xmlns:test='http://libvirt.org/schemas/domain/test/1.0'>
+    <name>web01</name>
+    <memory>1048576</memory>
+    <os><type>hvm</type></os>
+    <test:domainsnapshot>
+      <name>baseline</name>
+      <state>running</state>
+      <creationTime>1700000000</creationTime>
+      <active>0</active>
+      <domain type='test'><name>web01</name><memory>1048576</memory><os><type>hvm</type></os></domain>
+      </test:domainsnapshot>
+    <test:domainsnapshot>
+      <name>patched</name>
+      <state>running</state>
+      <creationTime>1700000100</creationTime>
+      <parent><name>baseline</name></parent>
+      <active>1</active>
+      <domain type='test'><name>web01</name><memory>1048576</memory><os><type>hvm</type></os></domain>
+      </test:domainsnapshot>
+  </domain>
+  <domain type='test' xmlns:test='http://libvirt.org/schemas/domain/test/1.0'>
+    <name>web02</name>
+    <memory>1048576</memory>
+    <os><type>hvm</type></os>
+    <test:runstate>3</test:runstate>
+  </domain>
+  <domain type='test' xmlns:test='http://libvirt.org/schemas/domain/test/1.0'>
+    <name>db01</name>
+    <memory>1048576</memory>
+    <os><type>hvm</type></os>
+    <test:runstate>5</test:runstate>
+  </domain>
+  <pool type='dir'>
+    <name>default</name>
+    <target><path>/var/lib/libvirt/images</path></target>
+    <volume type='file'>
+      <name>web01.qcow2</name>
+      <capacity unit='G'>20</capacity>
+      <target><path>/var/lib/libvirt/images/web01.qcow2</path></target>
+    </volume>
+    <volume type='file'>
+      <name>db01.qcow2</name>
+      <capacity unit='G'>40</capacity>
+      <target><path>/var/lib/libvirt/images/db01.qcow2</path></target>
+    </volume>
+  </pool>
+  <pool type='dir'>
+    <name>fast</name>
+    <target><path>/data/fast</path></target>
+  </pool>
+</node>

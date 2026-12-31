@@ -137,4 +137,15 @@ func init() {
 
 	snapDumpXmlCmd.Flags().StringVarP(&snapshot.SnapDumpXMLFile, "file", "f", "", "Write XML to file instead of stdout")
 	snapDumpXmlCmd.Flags().BoolVarP(&snapshot.SnapDumpFullTree, "tree", "t", false, "Dump the whole snapshot tree")
+
+	// Shell completion: the VM first, then the snapshots of that VM
+	snapCmd.ValidArgsFunction = noCompletion
+	snapLsCmd.ValidArgsFunction = completeVariadic(domainNames(nil))
+	snapCreateCmd.ValidArgsFunction = completeArgs(domainNames(nil), noCompletion, snapshotNames(0))
+	snapRevertCmd.ValidArgsFunction = completeArgs(domainNames(nil), snapshotNames(0))
+	snapRmCmd.ValidArgsFunction = completeArgs(domainNames(nil), snapshotNames(0))
+	snapDumpXmlCmd.ValidArgsFunction = completeArgs(domainNames(nil), snapshotNames(0))
+	snapImportXmlCmd.ValidArgsFunction = completeArgs(domainNames(nil), fileCompletion)
+	mustRegisterFlagCompletion(snapCreateCmd, "description", noCompletion)
+	mustRegisterFlagCompletion(snapDumpXmlCmd, "file", fileCompletion)
 }

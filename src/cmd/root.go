@@ -24,6 +24,12 @@ var rootCmd = &cobra.Command{
 	Long: `This tool allows you to manage your VM farm.
 With it you can start, stop, snapshot, snapshot-revert, create or delete VMs.`,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		// Cobra's hidden shell-completion command runs this too: it must not fail (an invalid
+		// VMMAN_DBSUPPORT would break every TAB) nor print anything, as stdout carries the candidates
+		if cmd.Name() == cobra.ShellCompRequestCmd || cmd.Name() == cobra.ShellCompNoDescRequestCmd {
+			return nil
+		}
+
 		// An explicitly supplied --db/-d flag takes precedence over the environment.
 		// BoolVarP has already set shared.DBsupport from the flag when it was supplied.
 		if cmd.Root().PersistentFlags().Changed("db") {
@@ -76,4 +82,12 @@ func init() {
 	rootCmd.PersistentFlags().BoolVarP(&shared.DebugMode, "debug", "D", false, "Enable debug mode")
 	rootCmd.PersistentFlags().StringVarP(&shared.ConnectionFilename, "connectionfile", "c", "", "Connection configuration file")
 	rootCmd.PersistentFlags().StringVarP(&shared.ConnectURI, "connectionuri", "C", "qemu:///system", "Connection URI")
+
+	// Shell completion
+	mustRegisterFlagCompletion(rootCmd, "connectionfile", connectionNames)
+	mustRegisterFlagCompletion(rootCmd, "connectionuri", cobra.FixedCompletions(
+		[]cobra.Completion{"qemu:///system", "qemu:///session"}, cobra.ShellCompDirectiveNoFileComp))
+	for _, c := range []*cobra.Command{versionCmd, completionBashCmd, completionZshCmd} {
+		c.ValidArgsFunction = noCompletion
+	}
 }

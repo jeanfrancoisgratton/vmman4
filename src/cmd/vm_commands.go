@@ -341,4 +341,27 @@ func init() {
 	vmProvisionCmd.Flags().StringVarP(&vm.EnvFile, "environment", "E", "", "Environment file (default: ~/.config/JFG/vmman4/env.json)")
 	vmMigrateCmd.Flags().BoolVarP(&vm.KeepSourceVM, "keepsource", "k", false, "Keep the migrated source VM on the hypervisor; do not erase")
 	vmMigrateCmd.Flags().StringVarP(&vm.MigrateDestPool, "pool", "p", "", "Destination storage pool (default: same pool as the source disks)")
+
+	// Shell completion: only the VMs a command can act on are offered (shut off ones for start...)
+	vmInfoCmd.ValidArgsFunction = completeArgs(domainNames(nil))
+	vmStartCmd.ValidArgsFunction = completeVariadic(domainNames(isInactive))
+	vmStopCmd.ValidArgsFunction = completeVariadic(domainNames(isActive))
+	vmResetCmd.ValidArgsFunction = completeVariadic(domainNames(isActive))
+	vmPauseCmd.ValidArgsFunction = completeVariadic(domainNames(isRunning))
+	vmUnpauseCmd.ValidArgsFunction = completeVariadic(domainNames(isPaused))
+	vmConsoleCmd.ValidArgsFunction = completeArgs(domainNames(isActive))
+	vmRenameCmd.ValidArgsFunction = completeArgs(domainNames(nil), noCompletion)
+	vmSetMemCmd.ValidArgsFunction = completeTrailingTarget(1, domainNames(nil))
+	vmSetVcpusCmd.ValidArgsFunction = completeArgs(noCompletion, domainNames(nil))
+	vmDumpXmlCmd.ValidArgsFunction = completeArgs(fileCompletion, domainNames(nil))
+	vmImportXmlCmd.ValidArgsFunction = completeArgs(fileCompletion)
+	vmCreateCmd.ValidArgsFunction = completeArgs(fileCompletion)
+	vmProvisionCmd.ValidArgsFunction = completeArgs(noCompletion, domainNames(nil), noCompletion)
+	vmMigrateCmd.ValidArgsFunction = completeArgs(connectionNames, domainNames(nil), noCompletion)
+	vmRemoveCmd.ValidArgsFunction = completeVariadic(domainNames(nil))
+	for _, c := range []*cobra.Command{vmCmd, vmLsCmd, vmStartAllCmd, vmStopAllCmd, vmResetAllCmd} {
+		c.ValidArgsFunction = noCompletion
+	}
+	mustRegisterFlagCompletion(vmProvisionCmd, "environment", fileCompletion)
+	mustRegisterFlagCompletion(vmMigrateCmd, "pool", destinationPools)
 }

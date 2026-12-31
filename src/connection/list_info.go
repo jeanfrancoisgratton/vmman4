@@ -6,6 +6,7 @@
 package connection
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -99,4 +100,40 @@ func ExplainConnFile(connfiles []string) *ce.CustomError {
 
 	fmt.Println()
 	return nil
+}
+
+// Names returns the saved connections, for shell completion. Only the JSON files of the config
+// directory that hold a connection are kept: env.json, clusters.json and the sample files live
+// there too. Prints nothing.
+func Names() ([]ConnectionType, *ce.CustomError) {
+	dir := filepath.Join(os.Getenv("HOME"), ".config", "JFG", "vmman4")
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, &ce.CustomError{Title: "Unable to read config directory", Message: err.Error()}
+	}
+	var conns []ConnectionType
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		data, rerr := os.ReadFile(filepath.Join(dir, e.Name()))
+		if rerr != nil {
+			continue
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(data, &fields) != nil {
+			continue
+		}
+		if _, ok := fields["connectionName"]; !ok {
+			continue
+		}
+		var ct ConnectionType
+		if json.Unmarshal(data, &ct) != nil {
+			continue
+		}
+		// -c takes the file name, which is what completion must offer
+		ct.Name = strings.TrimSuffix(e.Name(), ".json")
+		conns = append(conns, ct)
+	}
+	return conns, nil
 }

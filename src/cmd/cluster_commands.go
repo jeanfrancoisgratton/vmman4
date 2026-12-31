@@ -162,4 +162,17 @@ func init() {
 	rootCmd.AddCommand(clusterCmd)
 	clusterCmd.AddCommand(clusterLsCmd, clusterDefineCmd, clusterRemoveCmd, clusterStartCmd, clusterStopCmd,
 		clusterResetCmd, clusterSnaprevCmd, clusterSnapCreateCmd, clusterSnaprmCmd)
+
+	// Shell completion. The snapshot names of snaprev/snaprm/snapset cannot be completed: they
+	// come before the cluster, so which nodes to ask is not known yet when they are typed.
+	clusterCmd.ValidArgsFunction = noCompletion
+	clusterLsCmd.ValidArgsFunction = noCompletion
+	clusterDefineCmd.ValidArgsFunction = completeVariadic(domainNames(nil))
+	clusterRemoveCmd.ValidArgsFunction = completeArgs(clusterNames)
+	clusterStartCmd.ValidArgsFunction = completeArgs(clusterNames)
+	clusterStopCmd.ValidArgsFunction = completeArgs(clusterNames)
+	clusterResetCmd.ValidArgsFunction = completeArgs(clusterNames)
+	clusterSnaprevCmd.ValidArgsFunction = completeTrailingTarget(0, clusterNames)
+	clusterSnaprmCmd.ValidArgsFunction = completeTrailingTarget(0, clusterNames)
+	clusterSnapCreateCmd.ValidArgsFunction = completeTrailingTarget(1, clusterNames)
 }
